@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls", "delegate_permission/common.get_login_creds"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.seekertracker.mobile",
+      "sha256_cert_fingerprints": [
+        "11:68:0E:1E:10:EF:4B:97:C6:D2:5C:6B:FD:81:FF:A6:9C:01:68:9D:98:DE:7E:C8:9C:3C:1F:D3:09:30:3F:9F"
+      ]
+    }
+  }
+]
