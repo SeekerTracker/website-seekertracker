@@ -92,6 +92,200 @@ function parseStatus(value: string | null): StatusFilter {
     return 'active'
 }
 
+
+function publisherName(app: DApp): string {
+    return app.lastRelease?.publisherDetails?.name?.trim() || ''
+}
+
+function developerKey(name: string): string {
+    return name.trim().toLowerCase()
+}
+
+type DeveloperOption = { name: string; count: number }
+
+function DeveloperFilter({
+    developers,
+    selected,
+    onSelect,
+}: {
+    developers: DeveloperOption[]
+    selected: string
+    onSelect: (name: string) => void
+}) {
+    const [open, setOpen] = useState(false)
+    const [query, setQuery] = useState('')
+    const [highlight, setHighlight] = useState(0)
+    const rootRef = useRef<HTMLDivElement>(null)
+    const inputRef = useRef<HTMLInputElement>(null)
+    const listRef = useRef<HTMLUListElement>(null)
+    const selectedKey = developerKey(selected)
+    const selectedOption = developers.find(d => developerKey(d.name) === selectedKey) ?? null
+    const displayName = selectedOption?.name || selected
+
+    const filtered = useMemo(() => {
+        const q = query.trim().toLowerCase()
+        if (!q) return developers
+        return developers.filter(d => d.name.toLowerCase().includes(q))
+    }, [developers, query])
+
+    useEffect(() => {
+        if (!open) return
+        const onPointer = (e: MouseEvent) => {
+            if (!rootRef.current?.contains(e.target as Node)) {
+                setOpen(false)
+                setQuery('')
+            }
+        }
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setOpen(false)
+                setQuery('')
+                inputRef.current?.blur()
+            }
+        }
+        document.addEventListener('mousedown', onPointer)
+        document.addEventListener('keydown', onKey)
+        return () => {
+            document.removeEventListener('mousedown', onPointer)
+            document.removeEventListener('keydown', onKey)
+        }
+    }, [open])
+
+    useEffect(() => {
+        if (!open) return
+        const idx = filtered.findIndex(d => developerKey(d.name) === selectedKey)
+        setHighlight(idx >= 0 ? idx + 1 : 0) // +1 for the "All developers" row
+        // Only reset the highlight when the menu opens, not on each keystroke.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [open])
+
+    useEffect(() => {
+        if (!open || !listRef.current) return
+        const el = listRef.current.querySelector('[data-active="true"]') as HTMLElement | null
+        el?.scrollIntoView({ block: 'nearest' })
+    }, [open, highlight, filtered])
+
+    const commit = (name: string) => {
+        onSelect(name)
+        setOpen(false)
+        setQuery('')
+    }
+
+    const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (!open && (e.key === 'ArrowDown' || e.key === 'Enter')) {
+            setOpen(true)
+            e.preventDefault()
+            return
+        }
+        if (!open) return
+        const max = filtered.length // 0 = All, 1..n = filtered
+        if (e.key === 'ArrowDown') {
+            e.preventDefault()
+            setHighlight(h => (h + 1) > max ? 0 : h + 1)
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault()
+            setHighlight(h => (h - 1) < 0 ? max : h - 1)
+        } else if (e.key === 'Enter') {
+            e.preventDefault()
+            if (highlight <= 0) commit('')
+            else if (filtered[highlight - 1]) commit(filtered[highlight - 1].name)
+        }
+    }
+
+    return (
+        <div className={styles.developerControl} ref={rootRef}>
+            <label className={styles.sortLabel} htmlFor="dapp-developer">Developer</label>
+            <div className={styles.developerInputWrap}>
+                <input
+                    ref={inputRef}
+                    id="dapp-developer"
+                    type="text"
+                    role="combobox"
+                    aria-expanded={open}
+                    aria-controls="dapp-developer-list"
+                    aria-autocomplete="list"
+                    aria-activedescendant={open ? (highlight <= 0 ? 'dapp-developer-all' : `dapp-developer-opt-${highlight - 1}`) : undefined}
+                    className={styles.developerInput}
+                    placeholder={displayName ? undefined : 'All developers'}
+                    value={open ? query : displayName}
+                    onChange={(e) => {
+                        setQuery(e.target.value)
+                        setOpen(true)
+                        setHighlight(0)
+                    }}
+                    onFocus={() => {
+                        setOpen(true)
+                        setQuery('')
+                    }}
+                    onKeyDown={onKeyDown}
+                    autoCorrect="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    autoComplete="off"
+                />
+                {selected ? (
+                    <button
+                        type="button"
+                        className={styles.developerClear}
+                        onClick={() => commit('')}
+                        aria-label="Clear developer filter"
+                    >
+                        {'\u00d7'}
+                    </button>
+                ) : null}
+                {open && (
+                    <ul
+                        ref={listRef}
+                        id="dapp-developer-list"
+                        role="listbox"
+                        className={styles.developerMenu}
+                        aria-label="Developers"
+                    >
+                        <li
+                            id="dapp-developer-all"
+                            role="option"
+                            aria-selected={!selected}
+                            data-active={highlight === 0 ? 'true' : undefined}
+                            className={`${styles.developerOption} ${highlight === 0 ? styles.developerOptionActive : ''} ${!selected ? styles.developerOptionSelected : ''}`}
+                            onMouseEnter={() => setHighlight(0)}
+                            onMouseDown={(e) => {
+                                e.preventDefault()
+                                commit('')
+                            }}
+                        >
+                            All developers
+                            <span className={styles.developerCount}>{developers.length}</span>
+                        </li>
+                        {filtered.length === 0 ? (
+                            <li className={styles.developerEmpty} role="presentation">No matching developers</li>
+                        ) : filtered.map((d, i) => {
+                            const isSelected = developerKey(d.name) === selectedKey
+                            return (
+                                <li
+                                    key={d.name}
+                                    id={`dapp-developer-opt-${i}`}
+                                    role="option"
+                                    aria-selected={isSelected}
+                                    data-active={highlight === i + 1 ? 'true' : undefined}
+                                    className={`${styles.developerOption} ${highlight === i + 1 ? styles.developerOptionActive : ''} ${isSelected ? styles.developerOptionSelected : ''}`}
+                                    onMouseEnter={() => setHighlight(i + 1)}
+                                    onMouseDown={(e) => {
+                                        e.preventDefault()
+                                        commit(d.name)
+                                    }}
+                                >
+                                    <span className={styles.developerName}>{d.name}</span>
+                                    <span className={styles.developerCount}>{d.count}</span>
+                                </li>
+                            )
+                        })}
+                    </ul>
+                )}
+            </div>
+        </div>
+    )
+}
+
 function dateValue(value?: string | null): number {
     if (!value) return 0
     const t = new Date(value).getTime()
@@ -117,6 +311,7 @@ const AppsContent = () => {
     const [showFavoritesOnly, setShowFavoritesOnly] = useState(searchParams.get('view') === 'favorites')
     const [sortBy, setSortBy] = useState<SortOption>(parseSort(searchParams.get('sort')))
     const [statusFilter, setStatusFilter] = useState<StatusFilter>(parseStatus(searchParams.get('status')))
+    const [selectedDeveloper, setSelectedDeveloper] = useState(searchParams.get('developer') ?? '')
     const [activeCount, setActiveCount] = useState<number | null>(null)
     const [removedCount, setRemovedCount] = useState<number | null>(null)
 
@@ -126,6 +321,7 @@ const AppsContent = () => {
         sortBy,
         statusFilter,
         showFavoritesOnly,
+        selectedDeveloper,
     })
     filtersRef.current = {
         searchQuery,
@@ -133,6 +329,7 @@ const AppsContent = () => {
         sortBy,
         statusFilter,
         showFavoritesOnly,
+        selectedDeveloper,
     }
 
     const writeUrl = useCallback((overrides: {
@@ -141,6 +338,7 @@ const AppsContent = () => {
         sort?: SortOption
         status?: StatusFilter
         favorites?: boolean
+        developer?: string
     } = {}) => {
         const cur = filtersRef.current
         const q = overrides.q !== undefined ? overrides.q : cur.searchQuery
@@ -148,10 +346,12 @@ const AppsContent = () => {
         const sort = overrides.sort ?? cur.sortBy
         const status = overrides.status ?? cur.statusFilter
         const favoritesOnly = overrides.favorites !== undefined ? overrides.favorites : cur.showFavoritesOnly
+        const developer = overrides.developer !== undefined ? overrides.developer : cur.selectedDeveloper
 
         const params = new URLSearchParams()
         if (q) params.set('q', q)
         if (category) params.set('category', category)
+        if (developer) params.set('developer', developer)
         if (sort !== 'updated-desc') params.set('sort', sort)
         if (status !== 'active') params.set('status', status)
         if (favoritesOnly) params.set('view', 'favorites')
@@ -286,6 +486,11 @@ const AppsContent = () => {
         writeUrl({ sort: next })
     }
 
+    const selectDeveloper = (name: string) => {
+        setSelectedDeveloper(name)
+        writeUrl({ developer: name })
+    }
+
     const onSearchChange = (value: string) => {
         setSearchQuery(value)
         writeUrl({ q: value })
@@ -294,6 +499,7 @@ const AppsContent = () => {
     const hasActiveFilters =
         Boolean(searchQuery) ||
         Boolean(selectedCategory) ||
+        Boolean(selectedDeveloper) ||
         showFavoritesOnly ||
         sortBy !== 'updated-desc' ||
         statusFilter !== 'active'
@@ -301,6 +507,7 @@ const AppsContent = () => {
     const clearFilters = () => {
         setSearchQuery('')
         setSelectedCategory(null)
+        setSelectedDeveloper('')
         setShowFavoritesOnly(false)
         setSortBy('updated-desc')
         const statusReset = statusFilter !== 'active'
@@ -308,6 +515,7 @@ const AppsContent = () => {
         writeUrl({
             q: '',
             category: null,
+            developer: '',
             sort: 'updated-desc',
             status: 'active',
             favorites: false,
@@ -409,6 +617,25 @@ const AppsContent = () => {
         return Array.from(seen.values())
     }, [categories])
 
+    const developers = useMemo(() => {
+        const map = new Map<string, DeveloperOption>()
+        for (const app of allApps) {
+            const name = publisherName(app)
+            if (!name) continue
+            const key = developerKey(name)
+            const existing = map.get(key)
+            if (existing) {
+                existing.count += 1
+            } else {
+                map.set(key, { name, count: 1 })
+            }
+        }
+        return Array.from(map.values()).sort((a, b) => {
+            if (b.count !== a.count) return b.count - a.count
+            return a.name.localeCompare(b.name)
+        })
+    }, [allApps])
+
     const visibleApps = useMemo(() => {
         let apps = allApps
         if (showFavoritesOnly) {
@@ -416,6 +643,10 @@ const AppsContent = () => {
         }
         if (selectedCategory) {
             apps = apps.filter(app => app.categories.includes(selectedCategory))
+        }
+        if (selectedDeveloper) {
+            const key = developerKey(selectedDeveloper)
+            apps = apps.filter(app => developerKey(publisherName(app)) === key)
         }
         if (searchQuery) {
             const query = searchQuery.toLowerCase()
@@ -439,7 +670,7 @@ const AppsContent = () => {
             })
         }
         return sortApps(apps, sortBy)
-    }, [allApps, showFavoritesOnly, favorites, selectedCategory, searchQuery, sortBy, sortApps])
+    }, [allApps, showFavoritesOnly, favorites, selectedCategory, selectedDeveloper, searchQuery, sortBy, sortApps])
 
     const renderStars = (rating: number) => {
         const fullStars = Math.floor(rating)
@@ -518,6 +749,20 @@ const AppsContent = () => {
                         {release.displayName}
                         {isRemoved && <span className={styles.removedBadge}>Removed</span>}
                     </h3>
+                    {release.publisherDetails?.name?.trim() && (
+                        <button
+                            type="button"
+                            className={styles.publisher}
+                            onClick={(e) => {
+                                e.preventDefault()
+                                e.stopPropagation()
+                                selectDeveloper(release.publisherDetails!.name.trim())
+                            }}
+                            title={`Show apps by ${release.publisherDetails.name.trim()}`}
+                        >
+                            {release.publisherDetails.name.trim()}
+                        </button>
+                    )}
                     {categoryLabel && (
                         <span className={styles.appCategory}>{categoryLabel}</span>
                     )}
@@ -540,18 +785,20 @@ const AppsContent = () => {
         )
     }
 
-    const emptyTitle = showFavoritesOnly && !searchQuery
+    const emptyTitle = showFavoritesOnly && !searchQuery && !selectedDeveloper
         ? 'No favorites yet'
         : searchQuery
             ? `No apps match “${searchQuery}”`
-            : selectedCategory
-                ? `No apps in ${selectedCategory}`
-                : 'No apps to show'
+            : selectedDeveloper
+                ? `No apps by ${selectedDeveloper}`
+                : selectedCategory
+                    ? `No apps in ${selectedCategory}`
+                    : 'No apps to show'
 
     const emptyHint = showFavoritesOnly && !searchQuery
         ? 'Tap the star on any app to save it here.'
         : hasActiveFilters
-            ? 'Try a different search, category, or clear the filters.'
+            ? 'Try a different search, category, or developer, or clear the filters.'
             : 'The catalog may still be loading. Try again in a moment.'
 
     if (error && !categories.length) {
@@ -670,6 +917,11 @@ const AppsContent = () => {
                                 ))}
                             </select>
                         </div>
+                        <DeveloperFilter
+                            developers={developers}
+                            selected={selectedDeveloper}
+                            onSelect={selectDeveloper}
+                        />
                     </div>
                 </div>
 
@@ -704,6 +956,7 @@ const AppsContent = () => {
                     <p className={styles.resultCount} aria-live="polite">
                         Showing {visibleApps.length.toLocaleString()} of {trackedCount.toLocaleString()}
                         {selectedCategory ? ` in ${selectedCategory}` : ''}
+                        {selectedDeveloper ? ` by ${selectedDeveloper}` : ''}
                         {showFavoritesOnly ? ' favorites' : ''}
                         {searchQuery ? ` for “${searchQuery}”` : ''}
                     </p>
