@@ -256,9 +256,13 @@ export default async function AppPage({ params }: Props) {
               )}
             </div>
             {release.publisherDetails?.name && (
-              <span className={styles.publisher}>
+              <Link
+                href={`/dapps?developer=${encodeURIComponent(release.publisherDetails.name)}`}
+                className={styles.publisher}
+                title={`Show apps by ${release.publisherDetails.name}`}
+              >
                 {release.publisherDetails.name}
-              </span>
+              </Link>
             )}
             {app.rating?.rating != null && app.rating.rating > 0 && (
               <div className={styles.rating}>

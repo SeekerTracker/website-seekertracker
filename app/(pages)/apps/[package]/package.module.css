@@ -132,6 +132,14 @@
     font-size: 0.95rem;
     font-weight: 600;
     color: #00ffd9;
+    text-decoration: none;
+    width: fit-content;
+}
+
+.publisher:hover,
+.publisher:focus-visible {
+    text-decoration: underline;
+    outline: none;
 }
 
 .rating {
