@@ -3,6 +3,8 @@
  * Requires TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID (default @Seeker_Tracker).
  */
 
+import { absoluteUrl, SITE_ORIGIN } from "./site";
+
 const DEFAULT_CHAT = "@Seeker_Tracker";
 
 export type NewDomainAlert = {
@@ -95,7 +97,7 @@ function formatDomainAlert(d: NewDomainAlert, total?: number): string {
     `👆 View ${esc(name)} Profile &amp; Analytics`,
     ``,
     // Working profile path (OG unfurl)
-    `https://www.seekertracker.com/id/${encodeURIComponent(name)}`,
+    absoluteUrl(`/id/${encodeURIComponent(name)}`),
   ];
   return lines.join("\n");
 }
@@ -141,7 +143,7 @@ export async function notifyNewDomains(
     try {
       await tgApi("sendMessage", {
         chat_id,
-        text: `…and ${domains.length - max} more new SeekerIDs this cycle.\nhttps://seekertracker.com`,
+        text: `…and ${domains.length - max} more new SeekerIDs this cycle.\n${SITE_ORIGIN}`,
         disable_web_page_preview: true,
       });
       sent++;

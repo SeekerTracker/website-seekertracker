@@ -20,6 +20,7 @@ import { CONN_RPC_URL, REQUIRED_TRACKER_BALANCE } from "../constant";
 import { getTrackerTokenBalance } from "../lib/tokenBalance";
 import { JupiterProvider } from "./jupiterProvider";
 import WalletModal from "../../(components)/wallet/WalletModal";
+import { absoluteUrl, SITE_ORIGIN } from "app/(utils)/lib/site";
 
 type WalletContextType = {
     trackerBalance: number;
@@ -113,7 +114,7 @@ export function WalletProviderWrapper({ children }: { children: ReactNode }) {
     const config = useMemo(() => {
         return getDefaultConfig({
             appName: "Seeker Tracker",
-            appUrl: typeof window !== "undefined" ? window.location.origin : "https://seekertracker.com",
+            appUrl: typeof window !== "undefined" ? window.location.origin : SITE_ORIGIN,
             autoConnect: true,
             enableMobile: true,
             clusters: [
@@ -130,13 +131,13 @@ export function WalletProviderWrapper({ children }: { children: ReactNode }) {
         () => ({
             ...getDefaultMobileConfig({
                 appName: "Seeker Tracker",
-                appUrl: "https://seekertracker.com",
+                appUrl: SITE_ORIGIN,
                 network: "mainnet" as const,
             }),
             appIdentity: {
                 name: "Seeker Tracker",
-                uri: "https://seekertracker.com",
-                icon: "https://seekertracker.com/logo.png",
+                uri: SITE_ORIGIN,
+                icon: absoluteUrl("/logo.png"),
             },
         }),
         [],

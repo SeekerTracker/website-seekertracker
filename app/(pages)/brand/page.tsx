@@ -4,6 +4,7 @@ import Link from "next/link";
 import Backbutton from "app/(components)/shared/Backbutton";
 import styles from "./page.module.css";
 import { SOLANA_DAPP_STORE_OFFICIAL_APP_COUNT_FORMATTED, SOLANA_DAPP_STORE_OFFICIAL_CITATION } from "app/(utils)/lib/dappStoreStats";
+import { absoluteUrl, SITE_ORIGIN } from "app/(utils)/lib/site";
 
 export const metadata: Metadata = {
   title: "Brand — Seeker Tracker",
@@ -13,10 +14,10 @@ export const metadata: Metadata = {
     title: "Brand — Seeker Tracker",
     description:
       "Seeker Cyan palette, JetBrains Mono, and usage guidelines for seekertracker.com.",
-    url: "https://seekertracker.com/brand",
+    url: absoluteUrl("/brand"),
     images: [
       {
-        url: "https://seekertracker.com/og/brand.png",
+        url: absoluteUrl("/og/brand.png"),
         width: 1200,
         height: 630,
         alt: "SeekerTracker Brand",
@@ -28,10 +29,10 @@ export const metadata: Metadata = {
     title: "Brand — Seeker Tracker",
     description:
       "Seeker Cyan palette, JetBrains Mono, and usage guidelines for seekertracker.com.",
-    images: ["https://seekertracker.com/og/brand.png"],
+    images: [absoluteUrl("/og/brand.png")],
   },
   alternates: {
-    canonical: "https://seekertracker.com/brand",
+    canonical: absoluteUrl("/brand"),
   },
 };
 
@@ -82,7 +83,7 @@ export const dynamic = "force-dynamic";
 
 async function getLiveCounts() {
   const base =
-    process.env.NEXT_PUBLIC_SITE_URL || "https://seekertracker.com";
+    process.env.NEXT_PUBLIC_SITE_URL || SITE_ORIGIN;
   let seekerIds = 0;
   let apps = 0;
   try {

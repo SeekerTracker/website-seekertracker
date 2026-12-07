@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { SEO_HOME_DESCRIPTION } from "app/(utils)/lib/dappStoreStats";
+import { SITE_ORIGIN } from "app/(utils)/lib/site";
 import MainPage from "./(pages)/mainPage";
 import styles from "./page.module.css";
 
-const SITE = "https://seekertracker.com";
+const SITE = SITE_ORIGIN;
 const TITLE = "Seeker Tracker — Solana Mobile explorer";
 const DESCRIPTION = SEO_HOME_DESCRIPTION;
 

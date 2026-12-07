@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import AppsClient from './AppsClient'
+import { SITE_ORIGIN } from "app/(utils)/lib/site";
 import {
     SEO_DAPPS_DESCRIPTION,
     SEO_DAPPS_TITLE,
@@ -8,7 +9,7 @@ import {
     SOLANA_DAPP_STORE_OFFICIAL_CITATION,
 } from 'app/(utils)/lib/dappStoreStats'
 
-const BASE_URL = 'https://seekertracker.com'
+const BASE_URL = SITE_ORIGIN
 // Static OG — OpenNext/CF is flaky with dynamic ImageResponse
 const OG_IMAGE = `${BASE_URL}/og/dapps.png`
 

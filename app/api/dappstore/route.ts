@@ -1,4 +1,3 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import {
   getDappByPackage,
   getLastDappSync,
@@ -7,6 +6,8 @@ import {
   type DappStatus,
   type UpstreamCategory,
 } from "app/(utils)/lib/dappStore";
+import { getDownloadsBucket } from "app/(utils)/lib/downloadsBucket";
+import { absoluteUrl, siteUserAgent, SITE_ORIGIN } from "app/(utils)/lib/site";
 import { getTurso, hasTurso } from "app/(utils)/lib/turso";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -101,10 +102,9 @@ async function fetchFromDAppStore(query: string): Promise<{
     headers: {
       "Content-Type": "application/json",
       Accept: "application/json",
-      "User-Agent":
-        "SeekerTracker/1.0 (+https://seekertracker.com; dApp catalog mirror)",
-      Origin: "https://seekertracker.com",
-      Referer: "https://seekertracker.com/dapps",
+      "User-Agent": siteUserAgent("dApp catalog mirror"),
+      Origin: SITE_ORIGIN,
+      Referer: absoluteUrl("/dapps"),
     },
     body: JSON.stringify({ query }),
     cache: "no-store",
@@ -319,23 +319,8 @@ function buildExploreResponse(
   };
 }
 
-type R2Bucket = {
-  get: (k: string) => Promise<{ text: () => Promise<string> } | null>;
-  put: (
-    k: string,
-    v: string,
-    opts?: { httpMetadata?: { contentType?: string } }
-  ) => Promise<unknown>;
-};
-
-async function getR2(): Promise<R2Bucket | null> {
-  try {
-    const { env } = await getCloudflareContext({ async: true });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return ((env as any).DOWNLOADS as R2Bucket) || null;
-  } catch {
-    return null;
-  }
+async function getR2() {
+  return getDownloadsBucket();
 }
 
 async function readR2Catalog(): Promise<{

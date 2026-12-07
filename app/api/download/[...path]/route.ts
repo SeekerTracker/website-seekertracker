@@ -1,5 +1,5 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { NextRequest, NextResponse } from "next/server";
+import { getDownloadsBucket } from "app/(utils)/lib/downloadsBucket";
 
 export const runtime = "nodejs";
 
@@ -19,18 +19,7 @@ export async function GET(
       return NextResponse.json({ error: "bad path" }, { status: 400 });
     }
 
-    const { env } = await getCloudflareContext({ async: true });
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const bucket = (env as any).DOWNLOADS as
-      | {
-          get: (k: string) => Promise<{
-            body: ReadableStream | null;
-            httpEtag: string;
-            writeHttpMetadata: (h: Headers) => void;
-            httpMetadata?: { contentType?: string };
-          } | null>;
-        }
-      | undefined;
+    const bucket = await getDownloadsBucket();
     if (!bucket) {
       return NextResponse.json(
         { error: "Downloads not configured" },

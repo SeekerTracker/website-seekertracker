@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { absoluteUrl, SITE_ORIGIN } from "app/(utils)/lib/site";
 
 /**
  * App-owned robots rules. Cloudflare may inject additional managed AI-bot
@@ -78,7 +79,7 @@ export default function robots(): MetadataRoute.Robots {
         allow: allowCommon,
       },
     ],
-    sitemap: "https://seekertracker.com/sitemap.xml",
-    host: "https://seekertracker.com",
+    sitemap: absoluteUrl("/sitemap.xml"),
+    host: SITE_ORIGIN,
   };
 }

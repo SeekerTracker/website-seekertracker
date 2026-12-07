@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
+import { absoluteUrl } from "app/(utils)/lib/site";
 
 const TITLE = "Whitepaper | SeekerTracker";
 const DESCRIPTION =
   "TRACKER Bags fees: 50% compound liquidity, 30% AMM, 20% dividends. Snake hold 250k TRACKER.";
-const OG = "https://seekertracker.com/og/whitepaper.png";
+const OG = absoluteUrl("/og/whitepaper.png");
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "https://seekertracker.com/whitepaper" },
+  alternates: { canonical: absoluteUrl("/whitepaper") },
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
-    url: "https://seekertracker.com/whitepaper",
+    url: absoluteUrl("/whitepaper"),
     images: [{ url: OG, width: 1200, height: 630, alt: TITLE }],
     type: "website",
     siteName: "SeekerTracker",

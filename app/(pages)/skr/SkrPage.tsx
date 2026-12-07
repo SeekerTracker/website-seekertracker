@@ -7,6 +7,7 @@ import Link from "next/link";
 import { getOnchainDomainData } from "../../(utils)/onchainData";
 import Backbutton from "app/(components)/shared/Backbutton";
 import ShareButtons from "app/(components)/shared/ShareButtons";
+import { absoluteUrl } from "app/(utils)/lib/site";
 
 interface AllocationData {
     success: boolean;
@@ -507,7 +508,7 @@ const SkrPage = () => {
             <div className={styles.shareSection}>
                 <span className={styles.shareLabel}>Share SKR Stats</span>
                 <ShareButtons
-                    url="https://seekertracker.com/skr"
+                    url={absoluteUrl("/skr")}
                     title="SKR Season 1 Stats"
                     text="Check out SKR Season 1 Stats on @Seeker_Tracker @solanamobile"
                 />

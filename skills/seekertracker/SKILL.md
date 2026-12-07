@@ -114,7 +114,7 @@ curl -sS -X POST https://seekertracker.com/api/domains \
 - Do **not** hammer `?refresh=1` on dappstore.
 - Full `/api/dappstore` without filters can be **large (~MB)**; prefer `package`, `q`, or status filters.
 - Domain list `pageSize` can be high; default to 20–50 unless the user needs bulk.
-- **Not public / not for this skill:** `/api/cron/*`, `/api/dapps/claim`, `/api/dapps/manage`, `/api/export` (wallet-gated), `/api/unsubscribe`.
+- **Not public / not for this skill:** `/api/cron/*`, `/api/admin`, `/api/download`, `/api/dapps/claim`, `/api/dapps/manage`, `/api/export` (wallet-gated), `/api/unsubscribe`.
 
 ## Error handling
 

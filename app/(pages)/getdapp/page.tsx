@@ -4,9 +4,10 @@ import Link from "next/link";
 import Image from "next/image";
 import styles from "./page.module.css";
 import Backbutton from "app/(components)/shared/Backbutton";
+import { absoluteUrl } from "app/(utils)/lib/site";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "https://seekertracker.com/getdapp" },
+  alternates: { canonical: absoluteUrl("/getdapp") },
     title: "Get DApp",
     description: "Access Seeker Tracker DApp and start tracking your SeekerID domains",
 };

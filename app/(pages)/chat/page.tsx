@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Backbutton from "app/(components)/shared/Backbutton";
 import ChatClient from "./ChatClient";
 import styles from "./page.module.css";
+import { absoluteUrl } from "app/(utils)/lib/site";
 
 const TITLE = "Seeker Tracker Chat";
 const DESCRIPTION =
   "Wallet-to-wallet chat for Seeker Tracker. Powered by cherry.fun.";
-const URL = "https://seekertracker.com/chat";
-const OG_IMAGE = "https://seekertracker.com/og/home.png";
+const URL = absoluteUrl("/chat");
+const OG_IMAGE = absoluteUrl("/og/home.png");
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

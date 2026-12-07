@@ -6,6 +6,7 @@
  * Numbers are never invented — they come from those transactions + mint supply.
  */
 import { rpcCall, rpcCandidates } from "./solanaRpc";
+import { siteUserAgent } from "./site";
 
 export const SKR_MINT = "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3";
 export const SKR_BUY_AND_BURN_WALLET =
@@ -115,7 +116,7 @@ async function rpcBatch<T>(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "User-Agent": "SeekerTracker/1.0 (+https://seekertracker.com)",
+      "User-Agent": siteUserAgent(),
     },
     body: JSON.stringify(
       calls.map((c, id) => ({

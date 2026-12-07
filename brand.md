@@ -79,7 +79,7 @@ Technical / terminal feel. Prefer tabular numbers for ranks, counts, and wallet 
 
 | Asset | Path / URL |
 |---|---|
-| Logo | `/logo.png` · `https://www.seekertracker.com/logo.png` |
+| Logo | `/logo.png` · `https://seekertracker.com/logo.png` |
 | OG / social | site opengraph routes · `/logo-og.png` |
 | SDS badge | `/sds-badge.svg` |
 | Whale / tracker marks | `/tracker-whale.png`, `/tracker-whale-text.png` |
@@ -93,7 +93,7 @@ Logo sits on dark surfaces; do not place cyan-on-cyan. Prefer square mark with 1
 | From | `Seeker Tracker <noreply@seekertracker.com>` |
 | Domain | seekertracker.com (verified) |
 | Templates | `emails/dapp-publisher.html`, `emails/broadcast.html` |
-| Preferences | `https://www.seekertracker.com/unsubscribe` |
+| Preferences | `https://seekertracker.com/unsubscribe` |
 | Dashboard unsub colors | BG `#001a1a` · text `#ededed` · accent `#00ffd9` |
 
 ## Dos

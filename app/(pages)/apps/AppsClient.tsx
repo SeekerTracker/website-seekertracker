@@ -62,6 +62,28 @@ interface CategoryWithApps {
     }
 }
 
+type CatalogCategoryNode = CategoryWithApps & { __typename?: string }
+
+type CatalogPayload = {
+    data?: {
+        explore?: {
+            units?: {
+                edges?: Array<{ node?: CatalogCategoryNode }>
+            }
+        }
+    }
+    totalApps?: number
+    activeCount?: number
+    removedCount?: number
+    statusFilter?: string
+    error?: string
+    detail?: string
+}
+
+function isCategoryUnit(node: CatalogCategoryNode | undefined): node is CategoryWithApps {
+    return Boolean(node && node.__typename === 'DAppsByCategoryUnit' && node.category && node.dApps)
+}
+
 type SortOption = 'updated-desc' | 'newest' | 'rating-desc' | 'name-asc'
 type StatusFilter = 'active' | 'removed' | 'all'
 
@@ -364,11 +386,11 @@ const AppsContent = () => {
         }
     }, [router])
 
-    const applyCatalog = useCallback((data: any) => {
+    const applyCatalog = useCallback((data: CatalogPayload) => {
         const units = data.data?.explore?.units?.edges || []
         const categoryUnits = units
-            .filter((edge: any) => edge.node.__typename === 'DAppsByCategoryUnit')
-            .map((edge: any) => edge.node)
+            .map((edge) => edge.node)
+            .filter(isCategoryUnit)
 
         if (categoryUnits.length === 0 || (data.totalApps ?? 0) === 0) {
             throw new Error('dApp catalog returned empty — try again in a moment')

@@ -54,6 +54,8 @@ Live machine-readable sources (source of truth if this file drifts):
 ## Private (do not use from this skill)
 
 - `/api/cron/*` (auth)
+- `/api/admin` (bearer auth)
+- `/api/download` (asset streaming, not a data API)
 - `/api/dapps/claim`, `/api/dapps/manage` (publisher auth)
 - `/api/export` (wallet signature gated)
 - `/api/unsubscribe`
