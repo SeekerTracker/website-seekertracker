@@ -34,6 +34,8 @@ const nextConfig: NextConfig = {
     return [
       // Exact /api → public agent index (OpenNext does not always bind app/api/route.ts)
       { source: "/api", destination: "/api/index" },
+      // Public read-only MCP server (Streamable HTTP)
+      { source: "/mcp", destination: "/api/mcp" },
       // /domain/* → /id/* (legacy profile paths)
       {
         source: "/domain/:path*",

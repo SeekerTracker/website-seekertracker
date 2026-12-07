@@ -48,7 +48,7 @@ function corsHeaders(request: NextRequest): Headers {
   h.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   h.set(
     "Access-Control-Allow-Headers",
-    "Content-Type, Accept, Authorization, X-Requested-With"
+    "Content-Type, Accept, Authorization, X-Requested-With, Mcp-Protocol-Version, Mcp-Session-Id, Last-Event-ID"
   );
   h.set("Access-Control-Max-Age", "86400");
   h.set("Vary", "Origin");

@@ -69,6 +69,9 @@ export default function DevelopersPage() {
           <a href="/openapi.json" className={styles.secondary}>
             OpenAPI
           </a>
+          <a href="/mcp-docs" className={styles.secondary}>
+            MCP server
+          </a>
         </div>
       </header>
 
