@@ -467,6 +467,7 @@ const MainPage = () => {
     <div className={style.main}>
       <PixelSnake />
 
+      <div className={style.content}>
       {/* ── Hero ─────────────────────────────────────────── */}
       <header className={style.hero}>
         <div className={style.heroTop}>
@@ -937,6 +938,7 @@ const MainPage = () => {
       </section>
 
       <TelegramModal />
+      </div>
     </div>
   );
 };

@@ -7,9 +7,18 @@
   max-width: 1120px;
   margin: 0 auto;
   padding: 0 clamp(1rem, 3.5vw, 2rem) 3.5rem;
-  gap: 1.5rem;
   position: relative;
   min-height: 100vh;
+}
+
+/* Stack all homepage copy above the decorative PixelSnake layer */
+.content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: 1.5rem;
+  position: relative;
+  z-index: 1;
 }
 
 /* ── Hero ─────────────────────────────────────────────────── */
@@ -33,6 +42,16 @@
 .brandBlock {
   flex: 1 1 18rem;
   min-width: 0;
+  padding: 0.65rem 1.1rem 0.75rem 0.2rem;
+  border-radius: 1rem;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 10, 12, 0.82) 0%,
+    rgba(0, 10, 12, 0.58) 70%,
+    rgba(0, 10, 12, 0.12) 100%
+  );
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .brandMark {
@@ -82,9 +101,10 @@
   margin: 0.15rem 0 0;
   font-size: 0.88rem;
   font-weight: 400;
-  color: #7aa8a8;
+  color: #9ec4c4;
   line-height: 1.45;
   max-width: 28rem;
+  text-shadow: 0 1px 8px rgba(0, 8, 10, 0.85);
 }
 
 .heroAside {
