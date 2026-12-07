@@ -37,15 +37,19 @@ const PixelSnake = () => {
 
     const [segmentSize, setSegmentSize] = useState(14);
 
+    const isMobileViewport = useCallback(() => {
+        return typeof window !== 'undefined' && window.innerWidth <= 768;
+    }, []);
+
     // Get viewport bounds with padding
     const getViewportBounds = useCallback(() => {
-        const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
+        const isMobile = isMobileViewport();
         const padding = isMobile ? 60 : 100;
         return {
             width: typeof window !== 'undefined' ? window.innerWidth - padding : 800,
             height: typeof window !== 'undefined' ? window.innerHeight - padding : 600
         };
-    }, []);
+    }, [isMobileViewport]);
 
     // Initialize snake position
     useEffect(() => {
@@ -69,9 +73,18 @@ const PixelSnake = () => {
         directionRef.current = direction;
     }, [direction]);
 
-    // Spawn phones randomly
+    // Spawn phones randomly — skip on mobile so collectibles never cover copy
     useEffect(() => {
+        if (isMobileViewport()) {
+            setPhones([]);
+            return;
+        }
+
         const spawnPhone = () => {
+            if (isMobileViewport()) {
+                setPhones([]);
+                return;
+            }
             const bounds = getViewportBounds();
             const newPhone: Phone = {
                 id: phoneIdRef.current++,
@@ -87,13 +100,22 @@ const PixelSnake = () => {
         };
 
         // Spawn initial phones
+        const timeouts: ReturnType<typeof setTimeout>[] = [];
         for (let i = 0; i < 3; i++) {
-            setTimeout(() => spawnPhone(), i * 500);
+            timeouts.push(setTimeout(() => spawnPhone(), i * 500));
         }
 
         const interval = setInterval(spawnPhone, PHONE_SPAWN_INTERVAL);
-        return () => clearInterval(interval);
-    }, [getViewportBounds]);
+        const onResize = () => {
+            if (isMobileViewport()) setPhones([]);
+        };
+        window.addEventListener('resize', onResize);
+        return () => {
+            timeouts.forEach(clearTimeout);
+            clearInterval(interval);
+            window.removeEventListener('resize', onResize);
+        };
+    }, [getViewportBounds, isMobileViewport]);
 
     // Change direction randomly
     const changeDirection = useCallback(() => {

@@ -6,7 +6,8 @@
     height: 100vh;
     pointer-events: none;
     overflow: hidden;
-    z-index: 10;
+    /* Sit behind page copy so the decoration never covers headings or body text */
+    z-index: 0;
 }
 
 .snakeLink {
@@ -28,6 +29,7 @@
     position: fixed;
     width: 14px;
     height: 14px;
+    opacity: 0.8;
     background: linear-gradient(135deg, #00ff66, #00ffd9);
     border-radius: 2px;
     box-shadow:
@@ -142,7 +144,8 @@
     pointer-events: none;
     animation: phoneFloat 2s ease-in-out infinite, phoneGlow 1.5s ease-in-out infinite alternate;
     filter: drop-shadow(0 0 8px rgba(0, 255, 217, 0.6));
-    z-index: 5;
+    opacity: 0.72;
+    z-index: 1;
 }
 
 @keyframes phoneFloat {
@@ -178,7 +181,7 @@
     font-family: monospace;
     pointer-events: none;
     box-shadow: 0 0 15px rgba(0, 255, 102, 0.4);
-    z-index: 100;
+    z-index: 1;
     animation: scorePopIn 0.3s ease-out;
 }
 
@@ -193,11 +196,12 @@
     }
 }
 
-/* Mobile: smaller snake */
+/* Mobile: fainter snake, no phone collectibles over the narrow layout */
 @media screen and (max-width: 768px) {
     .segment {
         width: 10px;
         height: 10px;
+        opacity: 0.4;
     }
 
     .segment::before {
@@ -210,15 +214,9 @@
         height: 2px;
     }
 
-    .phone {
-        font-size: 20px;
-    }
-
+    .phone,
     .score {
-        top: 70px;
-        right: 10px;
-        font-size: 14px;
-        padding: 6px 12px;
+        display: none;
     }
 
     .tooltip {
