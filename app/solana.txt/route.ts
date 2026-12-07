@@ -1,8 +1,10 @@
+import { absoluteUrl, SITE_ORIGIN } from "app/(utils)/lib/site";
+
 /** Serve /solana.txt as plain ASCII text (TRACKER mint + related addresses). */
 export const dynamic = "force-static";
 
 const BODY = `# Seeker Tracker - Solana
-# https://seekertracker.com
+# ${SITE_ORIGIN}
 # ASCII only (token registry)
 
 token: ehipS3kn9GUSnEMgtB9RxCNBVfH5gTNRVxNtqFTBAGS
@@ -11,10 +13,10 @@ symbol: TRACKER
 name: Seeker Tracker
 decimals: 6
 
-site: https://seekertracker.com
-snake: https://seekertracker.com/snake
-sweep: https://seekertracker.com/sweep
-whitepaper: https://seekertracker.com/whitepaper
+site: ${SITE_ORIGIN}
+snake: ${absoluteUrl("/snake")}
+sweep: ${absoluteUrl("/sweep")}
+whitepaper: ${absoluteUrl("/whitepaper")}
 buy: https://jup.ag/tokens/ehipS3kn9GUSnEMgtB9RxCNBVfH5gTNRVxNtqFTBAGS
 chart: https://dexscreener.com/solana/ehipS3kn9GUSnEMgtB9RxCNBVfH5gTNRVxNtqFTBAGS
 bags: https://bags.fm/ehipS3kn9GUSnEMgtB9RxCNBVfH5gTNRVxNtqFTBAGS
@@ -22,7 +24,7 @@ bags: https://bags.fm/ehipS3kn9GUSnEMgtB9RxCNBVfH5gTNRVxNtqFTBAGS
 # Related
 skr_token: SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3
 skr_symbol: SKR
-skr_site: https://seekertracker.com/skr
+skr_site: ${absoluteUrl("/skr")}
 
 # Wallets / programs
 snake_prize: snkTEcbUVW5EURccMjBo1YDfW8M8uDZ4b8Li9yeNXsq

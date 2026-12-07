@@ -22,12 +22,7 @@
         "name": "next"
       }
     ],
-    "baseUrl": "./",
-    "paths": {
-      "@components/*": [
-        "(components)/*"
-      ]
-    }
+    "baseUrl": "./"
   },
   "include": [
     "next-env.d.ts",

@@ -2,7 +2,7 @@
 
 Unofficial Solana Mobile ecosystem explorer — SeekerIDs, dApps, analytics.
 
-**Production:** [seekertracker.com](https://www.seekertracker.com) on **Cloudflare Workers** (OpenNext).
+**Production:** [seekertracker.com](https://seekertracker.com) on **Cloudflare Workers** (OpenNext).
 
 ## Public API (bots and agents)
 
@@ -38,8 +38,10 @@ No Vercel. Git push does **not** auto-deploy a Vercel project; ship with `npm ru
 
 | Script | What |
 |--------|------|
+| `npm run verify` | Typecheck, lint, test, and production build |
 | `npm run dev` | Next dev (Turbopack, port 8002) |
 | `npm run build` | Next production build |
+| `npm run test` | Route, sitemap, and origin checks |
 | `npm run deploy` | Build OpenNext + deploy Worker |
 | `npm run preview` | Local OpenNext preview |
 | `npm run cf-typegen` | Generate Cloudflare env types |

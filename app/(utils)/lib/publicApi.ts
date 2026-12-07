@@ -1,193 +1,32 @@
 /**
- * Public read API surface for bots and agents (API-first).
- * Keep this list in sync with /llms.txt, /api, and /openapi.json.
+ * Public read API documents (index, OpenAPI, llms.txt).
+ * The route list itself lives in apiSurface.mjs. Add a route there;
+ * buildOpenApiSpec fills any method that has no handwritten schema.
  */
 
-export const SITE_ORIGIN = "https://seekertracker.com";
+import {
+  fillOpenApiPaths,
+  isDiscoveryPath,
+  isPublicCorsPath,
+  PRIVATE_API_PREFIXES,
+  PUBLIC_CORS_PREFIXES,
+  PUBLIC_ENDPOINTS,
+  DISCOVERY_EXACT_PATHS,
+} from "./apiSurface.mjs";
+import { SITE_ORIGIN } from "./site";
 
-export type PublicEndpoint = {
-  path: string;
-  methods: ("GET" | "POST")[];
-  auth: false;
-  summary: string;
-  /** Example relative query or body for docs */
-  example?: string;
+export {
+  SITE_ORIGIN,
+  DISCOVERY_EXACT_PATHS,
+  fillOpenApiPaths,
+  isDiscoveryPath,
+  isPublicCorsPath,
+  PRIVATE_API_PREFIXES,
+  PUBLIC_CORS_PREFIXES,
+  PUBLIC_ENDPOINTS,
 };
 
-/** Paths that may be called cross-origin without credentials. */
-export const PUBLIC_CORS_PREFIXES = [
-  "/api",
-  "/llms.txt",
-  "/llms-full.txt",
-  "/openapi.json",
-  "/robots.txt",
-  "/sitemap.xml",
-] as const;
-
-/** Write / private routes that must NOT get open CORS. */
-export const PRIVATE_API_PREFIXES = [
-  "/api/cron",
-  "/api/dapps/claim",
-  "/api/dapps/manage",
-  "/api/export",
-  "/api/unsubscribe",
-  "/api/download",
-] as const;
-
-export function isPublicCorsPath(pathname: string): boolean {
-  if (PRIVATE_API_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
-    return false;
-  }
-  return PUBLIC_CORS_PREFIXES.some(
-    (p) => pathname === p || pathname.startsWith(p + "/")
-  );
-}
-
-export const PUBLIC_ENDPOINTS: PublicEndpoint[] = [
-  {
-    path: "/api",
-    methods: ["GET"],
-    auth: false,
-    summary: "API index: discovery links and public endpoint list (alias of /api/index)",
-  },
-  {
-    path: "/api/index",
-    methods: ["GET"],
-    auth: false,
-    summary: "API index: discovery links and public endpoint list",
-  },
-  {
-    path: "/api/health",
-    methods: ["GET"],
-    auth: false,
-    summary: "Liveness, domain count, catalog source (turso/snapshot)",
-  },
-  {
-    path: "/api/price",
-    methods: ["GET", "POST"],
-    auth: false,
-    summary: "SOL and SKR USD prices (Jupiter v3, DexScreener fallback)",
-  },
-  {
-    path: "/api/domains",
-    methods: ["GET", "POST"],
-    auth: false,
-    summary: "List/search .skr SeekerID domains",
-    example: "?page=1&pageSize=50&sortBy=newest&query=meta",
-  },
-  {
-    path: "/api/domain",
-    methods: ["GET", "POST"],
-    auth: false,
-    summary: "Lookup one domain by name",
-    example: '?domain=metasal.skr  or POST {"domain":"metasal.skr"}',
-  },
-  {
-    path: "/api/lookup",
-    methods: ["GET"],
-    auth: false,
-    summary: "Domains owned by a Solana wallet",
-    example: "?wallet=<base58>",
-  },
-  {
-    path: "/api/dappstore",
-    methods: ["GET"],
-    auth: false,
-    summary: "Seeker dApp catalog (active/removed/all)",
-    example: "?package=com.example.app | ?q=wallet | ?status=active",
-  },
-  {
-    path: "/api/skr/burns",
-    methods: ["GET"],
-    auth: false,
-    summary: "Official SKR buy-and-burn totals from on-chain burns",
-  },
-  {
-    path: "/api/skr/vault",
-    methods: ["GET"],
-    auth: false,
-    summary: "SKR vault balances, price, supply, market cap",
-  },
-  {
-    path: "/api/skr/summary",
-    methods: ["GET"],
-    auth: false,
-    summary: "SKR ecosystem summary stats",
-  },
-  {
-    path: "/api/skr/stakers",
-    methods: ["GET"],
-    auth: false,
-    summary: "SKR staking participants",
-  },
-  {
-    path: "/api/skr/report",
-    methods: ["GET"],
-    auth: false,
-    summary: "SKR report payload",
-  },
-  {
-    path: "/api/activations",
-    methods: ["GET"],
-    auth: false,
-    summary: "SeekerID registration activity (day/week/month views)",
-    example: "?view=day",
-  },
-  {
-    path: "/api/competitors",
-    methods: ["GET"],
-    auth: false,
-    summary: "Competitor / market comparison snapshot",
-  },
-  {
-    path: "/api/seeker-fund",
-    methods: ["GET"],
-    auth: false,
-    summary: "TRACKER fund fees + 24h volume (client shell stats)",
-  },
-  {
-    path: "/api/allocation/{wallet}",
-    methods: ["GET"],
-    auth: false,
-    summary: "Allocation data for a wallet",
-  },
-  {
-    path: "/api/snake/config",
-    methods: ["GET"],
-    auth: false,
-    summary: "Snake game config",
-  },
-  {
-    path: "/api/snake/leaderboard",
-    methods: ["GET"],
-    auth: false,
-    summary: "Snake leaderboard",
-  },
-  {
-    path: "/api/snake/prize",
-    methods: ["GET"],
-    auth: false,
-    summary: "Snake prize pool",
-  },
-  {
-    path: "/api/sweep/contestants",
-    methods: ["GET"],
-    auth: false,
-    summary: "Sweep contestants",
-  },
-  {
-    path: "/openapi.json",
-    methods: ["GET"],
-    auth: false,
-    summary: "OpenAPI 3.1 description of the public API",
-  },
-  {
-    path: "/llms.txt",
-    methods: ["GET"],
-    auth: false,
-    summary: "Agent discovery document (start here)",
-  },
-];
+export type PublicEndpoint = (typeof PUBLIC_ENDPOINTS)[number];
 
 export function buildApiIndex() {
   return {
@@ -240,7 +79,7 @@ export function buildApiIndex() {
 }
 
 export function buildOpenApiSpec() {
-  const paths: Record<string, unknown> = {
+  const paths: Record<string, Record<string, unknown>> = {
     "/api": {
       get: {
         operationId: "getApiIndex",
@@ -481,7 +320,7 @@ export function buildOpenApiSpec() {
       },
     },
     servers: [{ url: SITE_ORIGIN }],
-    paths,
+    paths: fillOpenApiPaths(paths),
     tags: [
       { name: "discovery" },
       { name: "domains" },
@@ -561,15 +400,18 @@ export function buildLlmsTxt(): string {
     `- Domain profile: ${SITE_ORIGIN}/id/{name.skr}`,
     `- SKR: ${SITE_ORIGIN}/skr`,
     `- SKR buy and burn: ${SITE_ORIGIN}/burn`,
+    `- RKS: ${SITE_ORIGIN}/rks`,
+    `- Ledger: ${SITE_ORIGIN}/ledger`,
+    `- Snake: ${SITE_ORIGIN}/snake`,
     `- Developers / skill install: ${SITE_ORIGIN}/developers`,
     "",
     "## Not public",
     "",
-    "Cron, listing claim/manage, export (wallet-gated), and unsubscribe require auth or are not part of the public agent surface.",
+    "Cron, admin, download, listing claim/manage, export (wallet-gated), and unsubscribe require auth or are not part of the public agent surface.",
     "",
     "## Contact",
     "",
-    "- Site: https://seekertracker.com",
+    `- Site: ${SITE_ORIGIN}`,
     "- X: https://x.com/Seeker_Tracker",
     "- Telegram: https://t.me/seeker_tracker",
     ""

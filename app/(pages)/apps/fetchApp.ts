@@ -8,6 +8,15 @@ import {
   type ApiDapp,
 } from "app/(utils)/lib/dappStore";
 import { SITE_ORIGIN } from "app/(utils)/constant";
+import { absoluteUrl, siteUserAgent } from "app/(utils)/lib/site";
+
+const STORE_HEADERS = {
+  "Content-Type": "application/json",
+  Accept: "application/json",
+  "User-Agent": siteUserAgent("dApp detail"),
+  Origin: SITE_ORIGIN,
+  Referer: absoluteUrl("/dapps"),
+};
 
 const DAPPSTORE_API = "https://dappstore.solanamobile.com/graphql";
 const SC = `{locale: "en-US", platformSdk: 34, pixelDensity: 480, model: "SEEKER"}`;
@@ -92,14 +101,7 @@ async function fetchStoreMedia(pkg: string): Promise<StoreMedia | null> {
   try {
     const res = await fetch(DAPPSTORE_API, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "User-Agent":
-          "SeekerTracker/1.0 (+https://seekertracker.com; dApp detail)",
-        Origin: "https://seekertracker.com",
-        Referer: "https://seekertracker.com/dapps",
-      },
+      headers: STORE_HEADERS,
       body: JSON.stringify({ query: getPackageQuery(pkg) }),
       next: { revalidate: 1800 },
     });
@@ -139,14 +141,7 @@ export async function fetchAppByPackage(
     try {
       const res = await fetch(DAPPSTORE_API, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          "User-Agent":
-            "SeekerTracker/1.0 (+https://seekertracker.com; dApp detail)",
-          Origin: "https://seekertracker.com",
-          Referer: "https://seekertracker.com/dapps",
-        },
+        headers: STORE_HEADERS,
         body: JSON.stringify({ query: getPackageQuery(pkg) }),
         next: { revalidate: 1800 },
       });

@@ -185,8 +185,8 @@ export default function ActivationsPage() {
             const allWeeks = Array.from(weekMap.keys()).sort();
             const anchorIdx = allWeeks.indexOf(anchorWeek);
             // If anchor week exists, show 12 weeks ending there; otherwise show last 12
-            let sliceEnd = anchorIdx >= 0 ? anchorIdx + 1 : allWeeks.length;
-            let sliceStart = Math.max(0, sliceEnd - 12);
+            const sliceEnd = anchorIdx >= 0 ? anchorIdx + 1 : allWeeks.length;
+            const sliceStart = Math.max(0, sliceEnd - 12);
             return allWeeks.slice(sliceStart, sliceEnd).map(wk => ({
                 label: wk,
                 fullDate: wk,

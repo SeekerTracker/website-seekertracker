@@ -1,12 +1,13 @@
 import { ImageResponse } from 'next/og'
 import { NextRequest } from 'next/server'
 import { SEO_DAPPS_DESCRIPTION } from "app/(utils)/lib/dappStoreStats";
+import { absoluteUrl } from "app/(utils)/lib/site";
 
 export const runtime = 'edge'
 
 async function fetchSeekersCount(): Promise<number> {
     try {
-        const response = await fetch('https://seekertracker.com/api/domains', {
+        const response = await fetch(absoluteUrl("/api/domains"), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ pageSize: 1 }),

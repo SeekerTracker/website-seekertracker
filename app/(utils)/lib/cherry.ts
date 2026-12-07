@@ -1,3 +1,5 @@
+import { absoluteUrl } from "./site";
+
 const APPS = "https://api.cherry.fun/api/v1/apps";
 
 type CherryJson = Record<string, unknown>;
@@ -111,7 +113,7 @@ async function brandRoom(roomId: string) {
   await cherry("PATCH", `/groups/${roomId}`, {
     title: ROOM_TITLE,
     description: "Seeker Tracker community chat",
-    avatarUrl: "https://seekertracker.com/logo.png",
+    avatarUrl: absoluteUrl("/logo.png"),
     visibility: "public",
   });
 }

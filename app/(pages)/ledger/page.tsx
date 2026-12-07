@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Backbutton from "app/(components)/shared/Backbutton";
 import styles from "./page.module.css";
+import { absoluteUrl, SITE_ORIGIN } from "app/(utils)/lib/site";
 import {
   SOLANA_DAPP_STORE_OFFICIAL_APP_COUNT_FORMATTED,
   SOLANA_DAPP_STORE_OFFICIAL_CITATION,
@@ -14,13 +15,13 @@ const JSON_LD = {
   "@context": "https://schema.org",
   "@type": "WebPage",
   name: "Ledger x Solana Mobile",
-  url: "https://seekertracker.com/ledger",
+  url: absoluteUrl("/ledger"),
   description:
     "Seeker app and Solana dApp Store on Ledger Atom, Ledger's first Solana Mobile hardware partner.",
   isPartOf: {
     "@type": "WebSite",
     name: "Seeker Tracker",
-    url: "https://seekertracker.com",
+    url: SITE_ORIGIN,
   },
   citation: [SM, LEDGER],
 };

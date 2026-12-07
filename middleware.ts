@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isPublicCorsPath } from "app/(utils)/lib/publicApi";
+import { CANONICAL_ORIGIN } from "app/(utils)/lib/site-origin.mjs";
+import { isDiscoveryPath, isPublicCorsPath } from "app/(utils)/lib/publicApi";
+
+const CANONICAL_HOST = new URL(CANONICAL_ORIGIN).host;
 
 /**
  * 1) www → apex 301 (avoid duplicate indexing)
@@ -9,36 +12,31 @@ export function middleware(request: NextRequest) {
   const host = request.headers.get("host") || "";
   const { pathname } = request.nextUrl;
 
-  // Canonical host: apex only
-  if (host === "www.seekertracker.com") {
+  // Canonical host: apex only. www is the same site, one hop earlier.
+  if (host === `www.${CANONICAL_HOST}`) {
     const url = request.nextUrl.clone();
-    url.host = "seekertracker.com";
+    url.host = CANONICAL_HOST;
     url.protocol = "https:";
     return NextResponse.redirect(url, 301);
   }
 
-  if (!isPublicCorsPath(pathname) && !pathnameIsDiscovery(pathname)) {
+  if (!isPublicCorsPath(pathname)) {
     return NextResponse.next();
   }
 
-  // Discovery paths always get CORS even if not in isPublicCorsPath
-  if (pathnameIsDiscovery(pathname) || isPublicCorsPath(pathname)) {
-    if (request.method === "OPTIONS") {
-      return new NextResponse(null, {
-        status: 204,
-        headers: corsHeaders(request),
-      });
-    }
-
-    const response = NextResponse.next();
-    const headers = corsHeaders(request);
-    headers.forEach((value, key) => {
-      response.headers.set(key, value);
+  if (request.method === "OPTIONS") {
+    return new NextResponse(null, {
+      status: 204,
+      headers: corsHeaders(request),
     });
-    return response;
   }
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+  const headers = corsHeaders(request);
+  headers.forEach((value, key) => {
+    response.headers.set(key, value);
+  });
+  return response;
 }
 
 function corsHeaders(request: NextRequest): Headers {
@@ -52,20 +50,10 @@ function corsHeaders(request: NextRequest): Headers {
   );
   h.set("Access-Control-Max-Age", "86400");
   h.set("Vary", "Origin");
-  if (pathnameIsDiscovery(request.nextUrl.pathname)) {
+  if (isDiscoveryPath(request.nextUrl.pathname)) {
     h.set("Cache-Control", "public, max-age=300, stale-while-revalidate=3600");
   }
   return h;
-}
-
-function pathnameIsDiscovery(pathname: string): boolean {
-  return (
-    pathname === "/api" ||
-    pathname === "/llms.txt" ||
-    pathname === "/llms-full.txt" ||
-    pathname === "/openapi.json" ||
-    pathname === "/solana.txt"
-  );
 }
 
 export const config = {

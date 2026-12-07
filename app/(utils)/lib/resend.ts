@@ -3,13 +3,14 @@
  * Requires RESEND_API_KEY. From address must be a verified domain in Resend.
  */
 
+import { SITE_ORIGIN } from "./site";
+
 const RESEND_API = "https://api.resend.com";
 
 export const RESEND_FROM =
   process.env.RESEND_FROM || "Seeker Tracker <noreply@seekertracker.com>";
 
-export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.seekertracker.com";
+export const SITE_URL = SITE_ORIGIN;
 
 /** Preferred public catalog path (alias: /dapps via rewrite). */
 export const CATALOG_PATH = "/dapps";

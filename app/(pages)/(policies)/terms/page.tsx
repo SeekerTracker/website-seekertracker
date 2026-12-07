@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "./page.module.css";
 import Backbutton from "app/(components)/shared/Backbutton";
+import { absoluteUrl, SITE_ORIGIN } from "app/(utils)/lib/site";
 
 export const metadata: Metadata = {
     title: "Terms of Use - Seeker Tracker",
@@ -24,9 +25,9 @@ export default function TermsPage() {
                         <p>
                             These Terms of Use (&quot;Terms&quot;) govern your access to and use of
                             Seeker Tracker websites, including{" "}
-                            <Link href="https://seekertracker.com">seekertracker.com</Link>, the
+                            <Link href={SITE_ORIGIN}>seekertracker.com</Link>, the
                             Snake game experience at{" "}
-                            <Link href="https://seekertracker.com/snake">/snake</Link>, the Snake
+                            <Link href={absoluteUrl("/snake")}>/snake</Link>, the Snake
                             Seeker mobile application for Solana Mobile / Seeker
                             (&quot;Snake&quot; or the &quot;App&quot;), and related APIs and
                             services (together, the &quot;Services&quot;).

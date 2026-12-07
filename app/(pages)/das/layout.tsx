@@ -1,20 +1,21 @@
 import { Metadata } from "next";
+import { absoluteUrl } from "app/(utils)/lib/site";
 
 const TITLE = "DAS — Daily Active Seekers | SeekerTracker";
 const DESCRIPTION =
   "Live Daily / Weekly / Monthly Active .skr IDs from on-chain scans. Stickiness, distribution, and most-active SeekerIDs.";
-const OG = "https://seekertracker.com/og/das.png";
+const OG = absoluteUrl("/og/das.png");
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "https://seekertracker.com/das" },
+  alternates: { canonical: absoluteUrl("/das") },
   openGraph: {
     title: TITLE,
     description: DESCRIPTION,
     type: "website",
     siteName: "SeekerTracker",
-    url: "https://seekertracker.com/das",
+    url: absoluteUrl("/das"),
     images: [{ url: OG, width: 1200, height: 630, alt: TITLE }],
   },
   twitter: {

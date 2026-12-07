@@ -5,6 +5,7 @@ import Link from "next/link";
 import Backbutton from "app/(components)/shared/Backbutton";
 import { IoPhonePortraitOutline, IoWarningOutline, IoRefresh, IoSearch } from "react-icons/io5";
 import { FaXTwitter, FaTelegram, FaCopy, FaCheck } from "react-icons/fa6";
+import { absoluteUrl } from "app/(utils)/lib/site";
 import {
     ResponsiveContainer,
     AreaChart,
@@ -960,7 +961,7 @@ function buildShareText(das: DasResponse | null): string {
 function ShareRow({ das }: { das: DasResponse | null }) {
     const [copied, setCopied] = useState(false);
     const text = buildShareText(das);
-    const url = "https://seekertracker.com/das";
+    const url = absoluteUrl("/das");
     const tweet = `${text}\n\n${url}\n\nvia @seeker_tracker`;
     const xUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}`;
     const tgUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`;

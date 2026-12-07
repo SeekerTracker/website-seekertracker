@@ -12,6 +12,7 @@ import {
 } from "@solana/spl-token";
 import { PublicKey } from "@solana/web3.js";
 import { CONN_RPC_URL } from "../constant";
+import { siteUserAgent } from "./site";
 
 /** Best available dedicated Helius endpoint (full indexes, fast). */
 export const HELIUS_FAST_RPC =
@@ -19,7 +20,7 @@ export const HELIUS_FAST_RPC =
 
 export const AEX402_RPC = "https://rpc.aex402.com/";
 
-const RPC_UA = "SeekerTracker/1.0 (+https://seekertracker.com)";
+const RPC_UA = siteUserAgent();
 
 export function rpcCandidates(): string[] {
   const list: string[] = [];

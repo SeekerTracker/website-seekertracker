@@ -1,3 +1,5 @@
+import { CANONICAL_ORIGIN } from "../../app/(utils)/lib/site-origin.mjs";
+
 /**
  * Cloudflare Cron Worker — hourly dApp catalog sync into Turso.
  *
@@ -7,13 +9,12 @@
  * Secrets (recommended): CRON_SECRET — same as main seekertracker Worker
  * Vars: SYNC_URL, REFRESH_URL
  */
-export default {
-  async scheduled(event, env, ctx) {
+const worker = {
+  async scheduled(_event, env, _ctx) {
     const secret = env.CRON_SECRET;
-    const cronUrl =
-      env.SYNC_URL || "https://seekertracker.com/api/cron/sync-dapps";
+    const cronUrl = env.SYNC_URL || `${CANONICAL_ORIGIN}/api/cron/sync-dapps`;
     const refreshUrl =
-      env.REFRESH_URL || "https://seekertracker.com/api/dappstore?refresh=1";
+      env.REFRESH_URL || `${CANONICAL_ORIGIN}/api/dappstore?refresh=1`;
 
     // 1) Authenticated cron (preferred)
     if (secret) {
@@ -38,3 +39,5 @@ export default {
     }
   },
 };
+
+export default worker;

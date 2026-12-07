@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
+import { absoluteUrl } from "app/(utils)/lib/site";
 
 const TITLE = "Competitors";
 const DESCRIPTION =
   "Competitors: circulating $SKR mcap vs public phone OEM equity. Seeker Tracker.";
-const OG = "https://seekertracker.com/og/competitors.png";
+const OG = absoluteUrl("/og/competitors.png");
 
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  alternates: { canonical: "https://seekertracker.com/competitors" },
+  alternates: { canonical: absoluteUrl("/competitors") },
   openGraph: {
     title: "Competitors | Seeker Tracker",
     description: DESCRIPTION,
-    url: "https://seekertracker.com/competitors",
+    url: absoluteUrl("/competitors"),
     images: [{ url: OG, width: 1200, height: 630, alt: "Competitors | Seeker Tracker" }],
     type: "website",
     siteName: "SeekerTracker",

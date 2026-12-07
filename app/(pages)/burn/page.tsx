@@ -4,6 +4,7 @@ import styles from "./page.module.css";
 import BurnHero from "./BurnHero";
 import BurnChart from "./BurnChart";
 import { fmtPct, fmtRelative, fmtSkr, fmtWhen, fmtWhenShort } from "./format";
+import { absoluteUrl, SITE_ORIGIN } from "app/(utils)/lib/site";
 import {
   BURN_SOURCES,
   SKR_BUY_AND_BURN_WALLET,
@@ -20,13 +21,13 @@ const JSON_LD = {
   "@context": "https://schema.org",
   "@type": "WebPage",
   name: "SKR Buy and Burn",
-  url: "https://seekertracker.com/burn",
+  url: absoluteUrl("/burn"),
   description:
     "Official SKR buy-and-burn, live from on-chain records. Total SKR burned, share of the 10 billion initial supply, and every official burn since 15 October 2026.",
   isPartOf: {
     "@type": "WebSite",
     name: "Seeker Tracker",
-    url: "https://seekertracker.com",
+    url: SITE_ORIGIN,
   },
   citation: BURN_SOURCES.map((s) => s.href),
 };

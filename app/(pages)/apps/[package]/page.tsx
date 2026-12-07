@@ -8,7 +8,7 @@ import { fetchAppByPackage, type DApp } from "../fetchApp";
 import AppShareBar from "./AppDetailClient";
 import styles from "./package.module.css";
 
-const BASE_URL = SITE_ORIGIN.replace(/\/$/, "") || "https://www.seekertracker.com";
+const BASE_URL = SITE_ORIGIN;
 
 type Props = {
   params: Promise<{ package: string }>;

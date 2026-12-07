@@ -1,9 +1,10 @@
 import { ImageResponse } from "next/og";
 import { LOGO_OG_DATA_URL } from "app/(utils)/lib/logoOgDataUrl";
+import { SITE_ORIGIN } from "app/(utils)/lib/site";
 
 export const runtime = "nodejs";
 
-const SITE = "https://seekertracker.com";
+const SITE = SITE_ORIGIN;
 
 /**
  * Dedicated developers OG card.

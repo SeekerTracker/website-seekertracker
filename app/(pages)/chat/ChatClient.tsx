@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAccount, useConnector } from "@solana/connector/react";
 import WalletButton from "app/(components)/wallet/WalletButton";
+import { SITE_ORIGIN } from "app/(utils)/lib/site";
 import styles from "./page.module.css";
 
 type Config = {
@@ -179,7 +180,7 @@ export default function ChatClient() {
           <p className={styles.meta}>2. Chat embeds, New embed, name Seeker Tracker</p>
           <p className={styles.meta}>
             3. Allow origins: https://seekertracker.metasal.xyz ,
-            http://127.0.0.1:8002 , https://seekertracker.com
+            http://127.0.0.1:8002 , {SITE_ORIGIN}
           </p>
           <p className={styles.meta}>4. Enable it, copy the embed ID, paste it here</p>
         </section>

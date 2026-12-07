@@ -8,6 +8,7 @@ import Navbar from "./(components)/navbar";
 import Footer from "./(components)/footer";
 import ToastMessage from "./(components)/toastMessage";
 import { SEO_HOME_DESCRIPTION } from "app/(utils)/lib/dappStoreStats";
+import { SITE_ORIGIN } from "app/(utils)/lib/site";
 
 const jetBrains = JetBrains_Mono({
   variable: "--font-jetbrains-mono",
@@ -23,7 +24,7 @@ const DESCRIPTION = SEO_HOME_DESCRIPTION;
 // Keep OG titles under ~60 chars so X/LinkedIn do not truncate awkwardly.
 const TITLE = "Seeker Tracker — Solana Mobile explorer";
 const OG_TITLE = "Seeker Tracker — .skr, dApps & SKR";
-const SITE = "https://seekertracker.com";
+const SITE = SITE_ORIGIN;
 
 export const metadata: Metadata = {
   title: {

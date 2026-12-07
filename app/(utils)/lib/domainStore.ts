@@ -4,6 +4,7 @@
  * Missing rows (index lag) fall back to live ANS on-chain resolve + upsert.
  */
 import type { DomainInfo } from "../constantTypes";
+import { CANONICAL_ORIGIN } from "./site-origin.mjs";
 import {
   ensureDomainSchema,
   getTurso,
@@ -156,7 +157,7 @@ async function readSnapshotBytes(): Promise<Uint8Array> {
   const base =
     process.env.NEXT_PUBLIC_SITE_URL ||
     process.env.CF_PAGES_URL ||
-    "https://seekertracker.com";
+    CANONICAL_ORIGIN;
   const res = await fetch(`${base.replace(/\/$/, "")}/${SNAPSHOT_REL}`);
   if (!res.ok) throw new Error(`snapshot ${res.status}`);
   return new Uint8Array(await res.arrayBuffer());

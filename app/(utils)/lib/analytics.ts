@@ -7,17 +7,18 @@ type AnalyticsEvents = {
     external_link: { url: string; label: string };
     wallet_connect: { wallet: string };
     wallet_disconnect: { wallet: string };
-    telegram_join: {};
-    telegram_dismiss: {};
+    telegram_join: Record<string, never>;
+    telegram_dismiss: Record<string, never>;
     export_csv: { count: number };
     app_click: { app: string };
     button_click: { button: string; page: string };
 };
 
 function gtagTrack(event: string, properties?: Record<string, unknown>) {
-    if (typeof window !== 'undefined' && (window as any).gtag) {
-        (window as any).gtag('event', event, properties || {});
-    }
+    if (typeof window === "undefined") return;
+    const gtag = (window as Window & { gtag?: (...args: unknown[]) => void }).gtag;
+    if (!gtag) return;
+    gtag("event", event, properties ?? {});
 }
 
 export function trackEvent<T extends keyof AnalyticsEvents>(

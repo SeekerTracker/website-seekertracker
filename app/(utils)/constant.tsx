@@ -1,18 +1,12 @@
 import { Connection } from "@solana/web3.js";
+import { SITE_ORIGIN } from "./lib/site";
+
+export { SITE_ORIGIN };
 
 /**
  * Domain data now lives in Turso and is served by this Next app.
  * Legacy charity API kept only as optional import/sync source (scripts + cron).
  */
-export const SITE_ORIGIN =
-    process.env.NEXT_PUBLIC_SITE_URL || "https://seekertracker.com";
-
-/** @deprecated Use BEPATH — no longer points at Supabase/charity host for domains */
-export const BE_URL = SITE_ORIGIN;
-
-/** WebSocket live feed retired with charity API; UI polls /api/domains instead */
-export const WS_URL = "";
-
 export const LEGACY_DOMAIN_API =
     process.env.LEGACY_DOMAIN_API || "https://api.seeker.solana.charity";
 
