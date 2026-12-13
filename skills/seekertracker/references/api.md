@@ -28,6 +28,7 @@ Live machine-readable sources (source of truth if this file drifts):
 | GET, POST | `/api/domain` | GET `?domain=name.skr` · POST `{"domain":"name.skr"}` |
 | GET | `/api/lookup` | `wallet` (base58) |
 | GET | `/api/dappstore` | `package`, `q`, `status` (`active`\|`removed`\|`all`), `action=search` |
+| GET | `/api/skr/burns` | Official SKR buy-and-burn totals |
 | GET | `/api/skr/vault` | SKR price, supply, vault balances |
 | GET | `/api/skr/summary` | Summary stats |
 | GET | `/api/skr/stakers` | Stakers |
@@ -39,6 +40,8 @@ Live machine-readable sources (source of truth if this file drifts):
 | GET | `/api/snake/leaderboard` | Leaderboard |
 | GET | `/api/snake/prize` | Prize pool |
 | GET | `/api/sweep/contestants` | Sweep contestants |
+| GET | `/api/sweep/winners` | Recent sweep reward winners (`limit`) |
+| GET, POST | `/mcp` | Read-only MCP server (Streamable HTTP). Tool names are generated into `/llms.txt`. |
 | GET | `/api/allocation/{wallet}` | Allocation |
 
 ## Human pages

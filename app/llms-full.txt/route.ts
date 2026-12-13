@@ -1,3 +1,4 @@
+import { mcpDiscovery } from "app/(utils)/lib/mcpDiscovery";
 import { buildApiIndex, buildLlmsTxt } from "app/(utils)/lib/publicApi";
 
 export const runtime = "nodejs";
@@ -7,7 +8,7 @@ export const dynamic = "force-static";
 export async function GET() {
   const index = buildApiIndex();
   const body = [
-    buildLlmsTxt(),
+    buildLlmsTxt(mcpDiscovery()),
     "",
     "## Full endpoint JSON index",
     "",

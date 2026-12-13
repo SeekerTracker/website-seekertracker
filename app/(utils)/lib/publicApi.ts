@@ -1,6 +1,13 @@
+import type { McpDiscovery } from "./mcpDiscovery";
+
 /**
  * Public read API surface for bots and agents (API-first).
- * Keep this list in sync with /llms.txt, /api, and /openapi.json.
+ *
+ * PUBLIC_ENDPOINTS is the list. /llms.txt and /api are generated from it.
+ * buildOpenApiSpec keeps any hand-written operation and fills every other
+ * path from this list. skills/seekertracker must mention every path
+ * (eslint: seekertracker/public-endpoint-in-skill).
+ * The MCP tool sentence comes from mcpDiscovery(), not from a copied list.
  */
 
 export const SITE_ORIGIN = "https://seekertracker.com";
@@ -176,6 +183,13 @@ export const PUBLIC_ENDPOINTS: PublicEndpoint[] = [
     summary: "Sweep contestants",
   },
   {
+    path: "/api/sweep/winners",
+    methods: ["GET"],
+    auth: false,
+    summary: "Recent sweep reward winners",
+    example: "?limit=10",
+  },
+  {
     path: "/mcp",
     methods: ["GET", "POST"],
     auth: false,
@@ -250,7 +264,7 @@ export function buildApiIndex() {
 }
 
 export function buildOpenApiSpec() {
-  const paths: Record<string, unknown> = {
+  const paths: Record<string, Record<string, unknown>> = {
     "/api": {
       get: {
         operationId: "getApiIndex",
@@ -477,6 +491,21 @@ export function buildOpenApiSpec() {
     },
   };
 
+  // Hand-written operations above stay. Anything else on PUBLIC_ENDPOINTS
+  // is filled here so a new path cannot ship in the index and miss OpenAPI.
+  for (const endpoint of PUBLIC_ENDPOINTS) {
+    const ops = paths[endpoint.path] ?? {};
+    for (const method of endpoint.methods) {
+      const key = method.toLowerCase();
+      if (ops[key]) continue;
+      ops[key] = {
+        summary: endpoint.summary,
+        responses: { "200": { description: endpoint.summary } },
+      };
+    }
+    paths[endpoint.path] = ops;
+  }
+
   return {
     openapi: "3.1.0",
     info: {
@@ -502,7 +531,7 @@ export function buildOpenApiSpec() {
   };
 }
 
-export function buildLlmsTxt(): string {
+export function buildLlmsTxt(mcp: McpDiscovery): string {
   const lines = [
     "# Seeker Tracker",
     "",
@@ -525,7 +554,7 @@ export function buildLlmsTxt(): string {
     "",
     "## MCP",
     "",
-    `Add ${SITE_ORIGIN}/mcp as a remote (Streamable HTTP) MCP server. Tools: search_dapps, list_new_dapps, get_dapp, list_dapp_categories, list_dapp_developers, lookup_seekerid, lookup_wallet_seekerids, search_seekerids, get_seekerid_activations, get_daily_active_users, get_prices, get_skr_stats, get_skr_burns, get_sweep_winners, get_snake_leaderboard, get_seeker_fund, get_site_health.`,
+    mcp.toolsLine,
     "",
     "## Agent skill (skills.sh)",
     "",

@@ -20,6 +20,7 @@ Unofficial Solana Mobile ecosystem data for agents. **Prefer JSON APIs over HTML
 | Agent discovery | `https://seekertracker.com/llms.txt` |
 | API index | `https://seekertracker.com/api` |
 | OpenAPI | `https://seekertracker.com/openapi.json` |
+| MCP (read-only) | `https://seekertracker.com/mcp` |
 | Human docs | `https://seekertracker.com/developers` |
 
 **Auth:** none for public reads.  
@@ -54,8 +55,11 @@ If these fail, report outage and stop inventing data.
 | Active/removed apps | `GET /api/dappstore?status=active\|removed\|all` |
 | SKR vault / supply / mcap | `GET /api/skr/vault` |
 | SKR summary / stakers / report | `GET /api/skr/summary`, `/stakers`, `/report` |
+| SKR buy-and-burn | `GET /api/skr/burns` |
 | Registration activity | `GET /api/activations?view=day\|week\|month` |
 | TRACKER fund fees (shell) | `GET /api/seeker-fund` |
+| Sweep winners | `GET /api/sweep/winners?limit=10` |
+| MCP tools | `POST /mcp` (names are generated into `/llms.txt`) |
 
 Human pages (secondary): `/dapps`, `/dapps/{package}`, `/id/{name.skr}`, `/skr`.
 
