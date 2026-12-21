@@ -6,6 +6,8 @@
  * self-fetch loop on Cloudflare Workers and no extra upstream load.
  */
 import { NextRequest } from "next/server";
+import { type McpToolName, MCP_TOOL_NAMES } from "app/(utils)/lib/mcpDiscovery";
+import { SITE_ORIGIN } from "app/(utils)/lib/publicApi";
 import { GET as dappstoreGET } from "app/api/dappstore/route";
 import { GET as domainsGET } from "app/api/domains/route";
 import { GET as domainGET } from "app/api/domain/route";
@@ -20,8 +22,6 @@ import { GET as winnersGET } from "app/api/sweep/winners/route";
 import { GET as snakeGET } from "app/api/snake/leaderboard/route";
 import { GET as fundGET } from "app/api/seeker-fund/route";
 import { GET as healthGET } from "app/api/health/route";
-
-const ORIGIN = "https://seekertracker.com";
 
 export const MCP_SERVER_INFO = {
   name: "seekertracker",
@@ -52,7 +52,7 @@ type ToolResult = {
 type Args = Record<string, unknown>;
 
 type Tool = {
-  name: string;
+  name: McpToolName;
   title: string;
   description: string;
   inputSchema: {
@@ -71,6 +71,19 @@ type Tool = {
 };
 
 class ToolInputError extends Error {}
+
+class RouteCallError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "RouteCallError";
+    this.status = status;
+  }
+}
+
+function routeStatus(error: unknown): number | undefined {
+  return error instanceof RouteCallError ? error.status : undefined;
+}
 
 // ─── arg helpers ───
 
@@ -95,13 +108,35 @@ function int(a: Args, key: string, def: number, min: number, max: number): numbe
   return Math.min(max, Math.max(min, Math.floor(n)));
 }
 
-function oneOf<T extends string>(a: Args, key: string, allowed: readonly T[], def: T): T {
+function oneOf<const T extends readonly string[]>(
+  a: Args,
+  key: string,
+  allowed: T,
+  def: T[number],
+): T[number] {
   const v = a[key];
   if (v == null || v === "") return def;
-  if (typeof v !== "string" || !allowed.includes(v as T)) {
+  if (typeof v !== "string" || !allowed.some((item) => item === v)) {
     throw new ToolInputError(`Argument "${key}" must be one of: ${allowed.join(", ")}`);
   }
-  return v as T;
+  return v as T[number];
+}
+
+/** Schema enum and the runtime check share one array, so they cannot drift. */
+function enumParam<const T extends readonly [string, ...string[]]>(values: T, description?: string) {
+  return {
+    schema(def: T[number]) {
+      return {
+        type: "string" as const,
+        enum: [...values],
+        default: def,
+        ...(description ? { description } : {}),
+      };
+    },
+    read(a: Args, key: string, def: T[number]) {
+      return oneOf(a, key, values, def);
+    },
+  };
 }
 
 // ─── in-process route calls ───
@@ -111,7 +146,7 @@ async function callRoute(
   path: string,
   params: Record<string, string | number | undefined> = {}
 ): Promise<unknown> {
-  const url = new URL(path, ORIGIN);
+  const url = new URL(path, SITE_ORIGIN);
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined && v !== "") url.searchParams.set(k, String(v));
   }
@@ -127,9 +162,7 @@ async function callRoute(
       (body as { error?: string; message?: string } | null)?.error ||
       (body as { message?: string } | null)?.message ||
       `HTTP ${res.status}`;
-    const err = new Error(`${msg} (upstream status ${res.status})`);
-    (err as Error & { status?: number }).status = res.status;
-    throw err;
+    throw new RouteCallError(`${msg} (upstream status ${res.status})`, res.status);
   }
   return body;
 }
@@ -159,12 +192,17 @@ type RawDapp = {
   androidPackage?: string;
   status?: string;
   firstSeenAt?: string | null;
+  removedAt?: string | null;
   rating?: { rating?: number; reviewsByRating?: number[] } | null;
   lastRelease?: {
     displayName?: string;
     subtitle?: string;
     description?: string;
     updatedOn?: string;
+    newInVersion?: string | null;
+    privacyPolicyUrl?: string | null;
+    blurb?: string | null;
+    claimed?: boolean | null;
     icon?: { uri?: string } | null;
     publisherDetails?: {
       name?: string;
@@ -197,7 +235,7 @@ function summarize(node: RawDapp, categories: string[]): DappSummary {
     firstSeenAt: node.firstSeenAt ?? null,
     updatedOn: rel.updatedOn ?? null,
     version: rel.androidDetails?.version ?? null,
-    url: `${ORIGIN}/dapps/${pkg}`,
+    url: `${SITE_ORIGIN}/dapps/${pkg}`,
   };
 }
 
@@ -266,6 +304,15 @@ function pageOf<T>(items: T[], offset: number, limit: number) {
 
 const STATUS = ["active", "removed", "all"] as const;
 const DAPP_SORTS = ["newest", "oldest", "name", "rating", "reviews", "updated"] as const;
+const DOMAIN_SORTS = ["newest", "oldest", "name", "name-reverse", "length"] as const;
+const ACTIVATION_VIEWS = ["day", "week", "month"] as const;
+const SNAKE_PERIODS = ["all", "weekly", "daily"] as const;
+
+const dappStatus = enumParam(STATUS, "active (listed now), removed (delisted) or all.");
+const dappSort = enumParam(DAPP_SORTS, "Sort order.");
+const domainSort = enumParam(DOMAIN_SORTS);
+const activationView = enumParam(ACTIVATION_VIEWS);
+const snakePeriod = enumParam(SNAKE_PERIODS);
 
 function sortApps(apps: DappSummary[], sort: (typeof DAPP_SORTS)[number]) {
   const cmpStr = (x: string | null, y: string | null) => (y ?? "").localeCompare(x ?? "");
@@ -290,8 +337,8 @@ async function searchDapps(a: Args, defaultSort: (typeof DAPP_SORTS)[number]) {
   const q = norm(str(a, "query"));
   const category = norm(str(a, "category"));
   const developer = norm(str(a, "developer"));
-  const status = oneOf(a, "status", STATUS, "active");
-  const sort = oneOf(a, "sort", DAPP_SORTS, defaultSort);
+  const status = dappStatus.read(a, "status", "active");
+  const sort = dappSort.read(a, "sort", defaultSort);
   const limit = int(a, "limit", 20, 1, 50);
   const offset = int(a, "offset", 0, 0, 100_000);
   const sinceDays = a.sinceDays == null ? 0 : int(a, "sinceDays", 0, 0, 3650);
@@ -331,7 +378,7 @@ const DAPP_FILTER_PROPS = {
   query: { type: "string", description: "Free text matched against app name, subtitle, description, package and developer." },
   category: { type: "string", description: 'Category name, e.g. "DeFi", "Games". Use list_dapp_categories for valid names.' },
   developer: { type: "string", description: "Developer/publisher name (substring) or X handle." },
-  status: { type: "string", enum: [...STATUS], default: "active", description: "active (listed now), removed (delisted) or all." },
+  status: dappStatus.schema("active"),
   limit: lim(20, 50, "apps"),
   offset: { type: "integer", minimum: 0, default: 0, description: "Pagination offset." },
 };
@@ -339,7 +386,29 @@ const DAPP_FILTER_PROPS = {
 const ro = (openWorld = false) =>
   ({ readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: openWorld }) as const;
 
-const TOOLS: Tool[] = [
+type MissingMcpHandler<T extends readonly { name: string }[]> = Exclude<McpToolName, T[number]["name"]>;
+
+function defineTools<const T extends readonly Tool[]>(
+  tools: [MissingMcpHandler<T>] extends [never]
+    ? T
+    : [
+        "Add a TOOLS handler for every name in MCP_TOOL_NAMES (app/(utils)/lib/mcpDiscovery.ts), or remove the name there.",
+        MissingMcpHandler<T>,
+      ],
+): T {
+  const list = tools as readonly Tool[];
+  const seen = new Set<string>(list.map((tool) => tool.name));
+  for (const name of MCP_TOOL_NAMES) {
+    if (!seen.has(name)) {
+      throw new Error(
+        `MCP tool "${name}" is listed in MCP_TOOL_NAMES (app/(utils)/lib/mcpDiscovery.ts) but TOOLS has no handler. Add the handler or delete the name.`,
+      );
+    }
+  }
+  return list as T;
+}
+
+const TOOLS = defineTools([
   {
     name: "search_dapps",
     title: "Search Seeker dApps",
@@ -349,7 +418,7 @@ const TOOLS: Tool[] = [
       type: "object",
       properties: {
         ...DAPP_FILTER_PROPS,
-        sort: { type: "string", enum: [...DAPP_SORTS], default: "name", description: "Sort order." },
+        sort: dappSort.schema("name"),
       },
       additionalProperties: false,
     },
@@ -390,13 +459,13 @@ const TOOLS: Tool[] = [
       const pkg = str(a, "package", { required: true, max: 200 });
       try {
         const body = (await callRoute(dappstoreGET, "/api/dappstore", { package: pkg })) as {
-          app?: RawDapp & { lastRelease?: Record<string, unknown> };
+          app?: RawDapp;
           source?: string;
         };
         const app = body.app;
         if (!app) throw new ToolInputError(`App not found: ${pkg}`);
         const base = summarize(app, []);
-        const rel = (app.lastRelease ?? {}) as Record<string, unknown>;
+        const rel = app.lastRelease ?? {};
         return {
           ...base,
           categories: undefined,
@@ -409,10 +478,10 @@ const TOOLS: Tool[] = [
             androidDetails: rel.androidDetails ?? null,
           },
           publisher: rel.publisherDetails ?? null,
-          removedAt: (app as { removedAt?: string | null }).removedAt ?? null,
+          removedAt: app.removedAt ?? null,
         };
       } catch (e) {
-        if ((e as { status?: number }).status === 404) throw new ToolInputError(`App not found: ${pkg}`);
+        if (routeStatus(e) === 404) throw new ToolInputError(`App not found: ${pkg}`);
         throw e;
       }
     },
@@ -490,10 +559,10 @@ const TOOLS: Tool[] = [
           owner: r.owner,
           createdAt: r.createdAt,
           rank: r.rank,
-          url: `${ORIGIN}/id/${r.subdomain}${r.domain}`,
+          url: `${SITE_ORIGIN}/id/${r.subdomain}${r.domain}`,
         };
       } catch (e) {
-        if ((e as { status?: number }).status === 404) throw new ToolInputError(`SeekerID not found: ${name}`);
+        if (routeStatus(e) === 404) throw new ToolInputError(`SeekerID not found: ${name}`);
         throw e;
       }
     },
@@ -514,7 +583,7 @@ const TOOLS: Tool[] = [
       try {
         return await callRoute(lookupGET, "/api/lookup", { wallet });
       } catch (e) {
-        if ((e as { status?: number }).status === 400) throw new ToolInputError((e as Error).message);
+        if (routeStatus(e) === 400) throw new ToolInputError(e instanceof Error ? e.message : "Bad request");
         throw e;
       }
     },
@@ -528,7 +597,7 @@ const TOOLS: Tool[] = [
       type: "object",
       properties: {
         query: { type: "string", description: "Substring of the name to match." },
-        sortBy: { type: "string", enum: ["newest", "oldest", "name", "name-reverse", "length"], default: "newest" },
+        sortBy: domainSort.schema("newest"),
         page: { type: "integer", minimum: 1, default: 1 },
         pageSize: lim(20, 100, "domains per page"),
       },
@@ -536,7 +605,7 @@ const TOOLS: Tool[] = [
     },
     annotations: ro(),
     run: async (a) => {
-      const sortBy = oneOf(a, "sortBy", ["newest", "oldest", "name", "name-reverse", "length"] as const, "newest");
+      const sortBy = domainSort.read(a, "sortBy", "newest");
       const body = (await callRoute(domainsGET, "/api/domains", {
         query: str(a, "query", { max: 100 }),
         sortBy,
@@ -565,11 +634,12 @@ const TOOLS: Tool[] = [
     description: "SeekerID registrations over time (daily, weekly or monthly buckets) plus today/week/month counts.",
     inputSchema: {
       type: "object",
-      properties: { view: { type: "string", enum: ["day", "week", "month"], default: "day" } },
+      properties: { view: activationView.schema("day") },
       additionalProperties: false,
     },
     annotations: ro(),
-    run: (a) => callRoute(activationsGET, "/api/activations", { view: oneOf(a, "view", ["day", "week", "month"] as const, "day") }),
+    run: (a) =>
+      callRoute(activationsGET, "/api/activations", { view: activationView.read(a, "view", "day") }),
   },
   {
     name: "get_daily_active_users",
@@ -655,14 +725,14 @@ const TOOLS: Tool[] = [
     inputSchema: {
       type: "object",
       properties: {
-        period: { type: "string", enum: ["all", "weekly", "daily"], default: "all" },
+        period: snakePeriod.schema("all"),
         limit: { type: "integer", minimum: 5, maximum: 50, default: 10 },
       },
       additionalProperties: false,
     },
     annotations: ro(true),
     run: async (a) => {
-      const period = oneOf(a, "period", ["all", "weekly", "daily"] as const, "all");
+      const period = snakePeriod.read(a, "period", "all");
       const limit = int(a, "limit", 10, 5, 50);
       const d = (await callRoute(snakeGET, "/api/snake/leaderboard", { period, limit })) as { leaderboard?: unknown[] } & Record<string, unknown>;
       return { ...d, leaderboard: (d.leaderboard ?? []).slice(0, limit) };
@@ -684,7 +754,7 @@ const TOOLS: Tool[] = [
     annotations: ro(),
     run: () => callRoute(healthGET, "/api/health"),
   },
-];
+]);
 
 export const MCP_TOOL_LIST = TOOLS.map((t) => ({
   name: t.name,
@@ -803,11 +873,11 @@ export function mcpInfo() {
     ...MCP_SERVER_INFO,
     description: MCP_INSTRUCTIONS,
     transport: "streamable-http",
-    endpoint: `${ORIGIN}/mcp`,
+    endpoint: `${SITE_ORIGIN}/mcp`,
     auth: "none",
     readOnly: true,
     protocolVersions: MCP_PROTOCOL_VERSIONS,
-    docs: `${ORIGIN}/mcp-docs`,
+    docs: `${SITE_ORIGIN}/mcp-docs`,
     tools: MCP_TOOL_LIST.map((t) => ({ name: t.name, description: t.description })),
   };
 }
