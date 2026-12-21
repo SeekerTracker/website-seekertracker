@@ -23,6 +23,8 @@ const APP_FIELDS = `
         icon { uri }
         publisherDetails { name website supportEmail }
         androidDetails { version versionCode minSdk }
+        installFile { uri size }
+        files { uri size purpose }
     }
 `;
 

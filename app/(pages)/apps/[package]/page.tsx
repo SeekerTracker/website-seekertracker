@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SITE_ORIGIN } from "app/(utils)/constant";
 import { fetchAppByPackage, type DApp } from "../fetchApp";
+import { formatBytes, releaseApkSize } from "app/(utils)/lib/formatBytes";
 import AppShareBar from "./AppDetailClient";
 import styles from "./package.module.css";
 
@@ -394,6 +395,14 @@ export default async function AppPage({ params }: Props) {
                   {release.androidDetails.version}
                   {release.androidDetails.versionCode != null &&
                     ` (${release.androidDetails.versionCode})`}
+                </span>
+              </div>
+            )}
+            {formatBytes(releaseApkSize(release)) && (
+              <div className={styles.detail}>
+                <span className={styles.detailLabel}>Download Size</span>
+                <span className={styles.detailValue}>
+                  {formatBytes(releaseApkSize(release))}
                 </span>
               </div>
             )}

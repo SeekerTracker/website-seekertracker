@@ -33,6 +33,7 @@ export type DappRow = {
   version: string | null;
   version_code: number | null;
   min_sdk: number | null;
+  apk_size: number | null;
   updated_on: string | null;
   privacy_policy_url: string | null;
   new_in_version: string | null;
@@ -77,6 +78,7 @@ export async function ensureDappSchema(db: Client = getTurso()) {
         version TEXT,
         version_code INTEGER,
         min_sdk INTEGER,
+        apk_size INTEGER,
         updated_on TEXT,
         privacy_policy_url TEXT,
         new_in_version TEXT,
@@ -112,6 +114,17 @@ export async function ensureDappSchema(db: Client = getTurso()) {
     ],
     "write"
   );
+
+  // Migrate pre-existing tables: add APK size column if absent.
+  {
+    const info0 = await db.execute(`PRAGMA table_info(seeker_dapps)`);
+    const cols0 = new Set(
+      info0.rows.map((r) => String((r as Record<string, unknown>).name))
+    );
+    if (!cols0.has("apk_size")) {
+      await db.execute(`ALTER TABLE seeker_dapps ADD COLUMN apk_size INTEGER`);
+    }
+  }
 
   // Migrate pre-existing tables: add curated columns if absent.
   const info = await db.execute(`PRAGMA table_info(seeker_dapps)`);
@@ -158,6 +171,8 @@ export type UpstreamApp = {
       versionCode?: number;
       minSdk?: number;
     };
+    installFile?: { uri?: string; size?: number | null } | null;
+    files?: { uri?: string; size?: number | null; purpose?: string | null }[] | null;
   };
 };
 
@@ -165,6 +180,18 @@ export type UpstreamCategory = {
   category: { id: string; name: string };
   dApps: { edges: Array<{ node: UpstreamApp }> };
 };
+
+/** APK download size in bytes: installFile.size, else files[] entry with purpose "install". */
+export function upstreamApkSize(release: UpstreamApp["lastRelease"]): number | null {
+  if (!release) return null;
+  const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
+  if (ok(release.installFile?.size)) return Math.round(release.installFile!.size as number);
+  const list = Array.isArray(release.files) ? release.files : [];
+  const f =
+    list.find((x) => x?.purpose === "install" && ok(x.size)) ??
+    list.find((x) => ok(x?.size));
+  return f && ok(f.size) ? Math.round(f.size) : null;
+}
 
 /** Upsert live catalog; mark anything not seen this run as removed. */
 export async function syncDappsFromCategories(
@@ -194,14 +221,14 @@ export async function syncDappsFromCategories(
           android_package, display_name, subtitle, description, icon_uri,
           publisher_name, publisher_website, support_email,
           rating, reviews_json, category_id, category_name,
-          version, version_code, min_sdk, updated_on,
+          version, version_code, min_sdk, apk_size, updated_on,
           privacy_policy_url, new_in_version,
           status, first_seen_at, last_seen_at, removed_at
         ) VALUES (
           ?, ?, ?, ?, ?,
           ?, ?, ?,
           ?, ?, ?, ?,
-          ?, ?, ?, ?,
+          ?, ?, ?, ?, ?,
           ?, ?,
           'active', ?, ?, NULL
         )
@@ -220,6 +247,7 @@ export async function syncDappsFromCategories(
           version = excluded.version,
           version_code = excluded.version_code,
           min_sdk = excluded.min_sdk,
+          apk_size = COALESCE(excluded.apk_size, seeker_dapps.apk_size),
           updated_on = excluded.updated_on,
           privacy_policy_url = excluded.privacy_policy_url,
           new_in_version = excluded.new_in_version,
@@ -242,6 +270,7 @@ export async function syncDappsFromCategories(
           android.version ?? null,
           android.versionCode ?? null,
           android.minSdk ?? null,
+          upstreamApkSize(release),
           release.updatedOn ?? null,
           release.privacyPolicyUrl ?? null,
           release.newInVersion ?? null,
@@ -357,6 +386,8 @@ function rowToApiApp(row: Record<string, unknown>) {
           row.version_code != null ? Number(row.version_code) : null,
         minSdk: row.min_sdk != null ? Number(row.min_sdk) : null,
       },
+      // APK download size in bytes (null when unknown)
+      apkSize: row.apk_size != null ? Number(row.apk_size) : null,
     },
   };
 }
