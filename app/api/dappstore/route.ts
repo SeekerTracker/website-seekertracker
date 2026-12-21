@@ -8,6 +8,7 @@ import {
   type UpstreamCategory,
 } from "app/(utils)/lib/dappStore";
 import { getTurso, hasTurso } from "app/(utils)/lib/turso";
+import { releaseApkSize } from "app/(utils)/lib/formatBytes";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -52,6 +53,8 @@ const APP_FIELDS = `
         icon { uri }
         publisherDetails { name website supportEmail }
         androidDetails { version versionCode minSdk }
+        installFile { uri size }
+        files { uri size purpose }
     }
 `;
 
@@ -380,7 +383,31 @@ async function writeR2Catalog(
   }
 }
 
+/** Ensure every dApp node exposes lastRelease.apkSize (bytes) like the Turso shape. */
+function withApkSize<T>(body: T): T {
+  const addSize = (node: unknown) => {
+    const rel = (node as { lastRelease?: Record<string, unknown> | null } | null)?.lastRelease;
+    if (rel && typeof rel === "object" && rel.apkSize === undefined) {
+      rel.apkSize = releaseApkSize(rel as Parameters<typeof releaseApkSize>[0]);
+    }
+  };
+  const b = body as {
+    app?: unknown;
+    data?: {
+      explore?: { units?: { edges?: Array<{ node?: { dApps?: { edges?: Array<{ node?: unknown }> } } }> } };
+      search?: { results?: { dApps?: { edges?: Array<{ node?: unknown }> } } };
+    };
+  };
+  if (b?.app) addSize(b.app);
+  for (const u of b?.data?.explore?.units?.edges ?? []) {
+    for (const e of u?.node?.dApps?.edges ?? []) addSize(e?.node);
+  }
+  for (const e of b?.data?.search?.results?.dApps?.edges ?? []) addSize(e?.node);
+  return body;
+}
+
 function jsonOk(data: object, opts?: { cacheSeconds?: number }) {
+  withApkSize(data);
   const s = opts?.cacheSeconds ?? 300;
   return NextResponse.json(data, {
     headers: {

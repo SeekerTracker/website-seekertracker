@@ -46,6 +46,8 @@ export type DApp = ApiDapp | {
       versionCode?: number | null;
       minSdk?: number | null;
     };
+    /** APK download size in bytes (Solana dApp Store install file). */
+    apkSize?: number | null;
   } | null;
 };
 
@@ -68,15 +70,37 @@ function getPackageQuery(androidPackage: string) {
         screenshots { uri }
         publisherDetails { name website supportEmail }
         androidDetails { version versionCode minSdk }
+        installFile { uri size }
+        files { uri size purpose }
       }
     }
   }`;
+}
+
+type StoreSize = {
+  installFile?: { uri?: string; size?: number | null } | null;
+  files?: { uri?: string; size?: number | null; purpose?: string | null }[] | null;
+  apkSize?: number | null;
+};
+
+/** APK size in bytes: installFile first, then the files[] entry with purpose "install". */
+export function apkSizeFromRelease(rel: StoreSize | null | undefined): number | null {
+  if (!rel) return null;
+  if (typeof rel.apkSize === "number" && rel.apkSize > 0) return rel.apkSize;
+  const direct = rel.installFile?.size;
+  if (typeof direct === "number" && direct > 0) return direct;
+  const list = Array.isArray(rel.files) ? rel.files : [];
+  const f =
+    list.find((x) => x?.purpose === "install" && typeof x.size === "number" && x.size > 0) ??
+    list.find((x) => typeof x?.size === "number" && x.size > 0);
+  return f?.size ?? null;
 }
 
 type StoreMedia = {
   banner?: { uri?: string } | null;
   featureGraphic?: { uri?: string } | null;
   screenshots?: { uri?: string }[] | null;
+  apkSize?: number | null;
 };
 
 function mergeMedia(app: DApp, media: StoreMedia | null): DApp {
@@ -85,6 +109,7 @@ function mergeMedia(app: DApp, media: StoreMedia | null): DApp {
   if (media.banner?.uri) rel.banner = media.banner;
   if (media.featureGraphic?.uri) rel.featureGraphic = media.featureGraphic;
   if (media.screenshots?.length) rel.screenshots = media.screenshots;
+  if (rel.apkSize == null && media.apkSize != null) rel.apkSize = media.apkSize;
   return app;
 }
 
@@ -108,6 +133,7 @@ async function fetchStoreMedia(pkg: string): Promise<StoreMedia | null> {
     const rel = data?.data?.dAppByAndroidPackage?.lastRelease;
     if (!rel) return null;
     return {
+      apkSize: apkSizeFromRelease(rel as StoreSize),
       banner: rel.banner || null,
       featureGraphic: rel.featureGraphic || null,
       screenshots: Array.isArray(rel.screenshots) ? rel.screenshots : null,
@@ -175,6 +201,11 @@ export async function fetchAppByPackage(
     } catch {
       /* ignore */
     }
+  }
+
+  if (app?.lastRelease) {
+    const rel = app.lastRelease as NonNullable<DApp["lastRelease"]> & StoreSize;
+    if (rel.apkSize == null) rel.apkSize = apkSizeFromRelease(rel);
   }
 
   return app;

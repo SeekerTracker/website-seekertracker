@@ -958,6 +958,15 @@
     margin-left: 0.25em;
 }
 
+.sizeBadge {
+    font-size: 0.7em;
+    color: #7fa39c;
+    padding: 0.2em 0.5em;
+    background: rgba(0, 255, 217, 0.06);
+    border-radius: 0.25em;
+    white-space: nowrap;
+}
+
 .updatedBadge {
     font-size: 0.7em;
     color: #666;

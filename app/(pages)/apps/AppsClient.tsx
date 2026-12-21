@@ -10,6 +10,7 @@ import {
     SOLANA_DAPP_STORE_OFFICIAL_APP_COUNT_FORMATTED,
     SOLANA_DAPP_STORE_OFFICIAL_CITATION,
 } from 'app/(utils)/lib/dappStoreStats'
+import { formatBytes, releaseApkSize } from 'app/(utils)/lib/formatBytes'
 
 interface DApp {
     androidPackage: string
@@ -45,6 +46,10 @@ interface DApp {
             versionCode?: number
             minSdk?: number
         }
+        /** APK download size in bytes */
+        apkSize?: number | null
+        installFile?: { size?: number | null } | null
+        files?: { size?: number | null; purpose?: string | null }[] | null
     }
 }
 
@@ -778,6 +783,9 @@ const AppsContent = () => {
                         ) : null}
                         {release.updatedOn && (
                             <span className={styles.updatedBadge}>{formatShortDate(release.updatedOn)}</span>
+                        )}
+                        {formatBytes(releaseApkSize(release)) && (
+                            <span className={styles.sizeBadge} title="APK download size">{formatBytes(releaseApkSize(release))}</span>
                         )}
                     </div>
                 </div>
