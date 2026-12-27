@@ -7,10 +7,19 @@ import {
   hasTurso,
   type ApiDapp,
 } from "app/(utils)/lib/dappStore";
+import {
+  DAPP_DETAIL_RELEASE_FIELDS,
+  DAPPSTORE_GRAPHQL_URL,
+  DAPPSTORE_SYSTEM_CONTEXT,
+} from "app/(utils)/lib/dappStoreQuery";
+import {
+  apkSizeSourceFromUnknown,
+  releaseApkSize,
+  type ApkSizeSource,
+} from "app/(utils)/lib/formatBytes";
 import { SITE_ORIGIN } from "app/(utils)/constant";
 
-const DAPPSTORE_API = "https://dappstore.solanamobile.com/graphql";
-const SC = `{locale: "en-US", platformSdk: 34, pixelDensity: 480, model: "SEEKER"}`;
+const SC = DAPPSTORE_SYSTEM_CONTEXT;
 
 export type DApp = ApiDapp | {
   androidPackage: string;
@@ -58,42 +67,10 @@ function getPackageQuery(androidPackage: string) {
       androidPackage
       rating { rating reviewsByRating }
       lastRelease(systemContext: ${SC}) {
-        displayName
-        subtitle
-        description
-        updatedOn
-        newInVersion
-        privacyPolicyUrl
-        icon { uri }
-        banner { uri }
-        featureGraphic { uri }
-        screenshots { uri }
-        publisherDetails { name website supportEmail }
-        androidDetails { version versionCode minSdk }
-        installFile { uri size }
-        files { uri size purpose }
+        ${DAPP_DETAIL_RELEASE_FIELDS}
       }
     }
   }`;
-}
-
-type StoreSize = {
-  installFile?: { uri?: string; size?: number | null } | null;
-  files?: { uri?: string; size?: number | null; purpose?: string | null }[] | null;
-  apkSize?: number | null;
-};
-
-/** APK size in bytes: installFile first, then the files[] entry with purpose "install". */
-export function apkSizeFromRelease(rel: StoreSize | null | undefined): number | null {
-  if (!rel) return null;
-  if (typeof rel.apkSize === "number" && rel.apkSize > 0) return rel.apkSize;
-  const direct = rel.installFile?.size;
-  if (typeof direct === "number" && direct > 0) return direct;
-  const list = Array.isArray(rel.files) ? rel.files : [];
-  const f =
-    list.find((x) => x?.purpose === "install" && typeof x.size === "number" && x.size > 0) ??
-    list.find((x) => typeof x?.size === "number" && x.size > 0);
-  return f?.size ?? null;
 }
 
 type StoreMedia = {
@@ -115,7 +92,7 @@ function mergeMedia(app: DApp, media: StoreMedia | null): DApp {
 
 async function fetchStoreMedia(pkg: string): Promise<StoreMedia | null> {
   try {
-    const res = await fetch(DAPPSTORE_API, {
+    const res = await fetch(DAPPSTORE_GRAPHQL_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -133,7 +110,7 @@ async function fetchStoreMedia(pkg: string): Promise<StoreMedia | null> {
     const rel = data?.data?.dAppByAndroidPackage?.lastRelease;
     if (!rel) return null;
     return {
-      apkSize: apkSizeFromRelease(rel as StoreSize),
+      apkSize: releaseApkSize(apkSizeSourceFromUnknown(rel)),
       banner: rel.banner || null,
       featureGraphic: rel.featureGraphic || null,
       screenshots: Array.isArray(rel.screenshots) ? rel.screenshots : null,
@@ -163,7 +140,7 @@ export async function fetchAppByPackage(
   const media = await fetchStoreMedia(pkg);
   if (!app && media) {
     try {
-      const res = await fetch(DAPPSTORE_API, {
+      const res = await fetch(DAPPSTORE_GRAPHQL_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -204,8 +181,8 @@ export async function fetchAppByPackage(
   }
 
   if (app?.lastRelease) {
-    const rel = app.lastRelease as NonNullable<DApp["lastRelease"]> & StoreSize;
-    if (rel.apkSize == null) rel.apkSize = apkSizeFromRelease(rel);
+    const rel = app.lastRelease;
+    if (rel.apkSize == null) rel.apkSize = releaseApkSize(apkSizeSourceFromUnknown(rel));
   }
 
   return app;
