@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } fr
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import styles from './page.module.css'
+import RekeesAd from 'app/(components)/RekeesAd'
 import Image from 'next/image'
 import Backbutton from 'app/(components)/shared/Backbutton'
 import {
@@ -857,6 +858,8 @@ const AppsContent = () => {
                 </div>
             </div>
 
+            <RekeesAd />
+
             {loading && categories.length === 0 ? (
                 <div className={styles.skeletonGrid} aria-busy="true" aria-label="Loading apps">
                     {Array.from({ length: 12 }).map((_, i) => (
@@ -1011,6 +1014,7 @@ const Apps = () => {
                     <p className={styles.title}>Seeker dApp Store</p>
                     <p className={styles.description}>Apps for Solana Seeker</p>
                 </div>
+                <RekeesAd />
                 <div className={styles.skeletonGrid} aria-busy="true">
                     {Array.from({ length: 8 }).map((_, i) => (
                         <div key={i} className={styles.skeletonCard}>

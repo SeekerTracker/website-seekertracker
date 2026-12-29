@@ -8,6 +8,7 @@ import SeekerCard from "app/(components)/seekerCard";
 import Link from "next/link";
 import TelegramModal from "app/(components)/TelegramModal";
 import PixelSnake from "app/(components)/PixelSnake";
+import RekeesAd from "app/(components)/RekeesAd";
 import { analytics } from "app/(utils)/lib/analytics";
 import { fetchDomains } from "app/(utils)/lib/fetchDomains";
 import { SOLANA_DAPP_STORE_OFFICIAL_APP_COUNT_FORMATTED, SOLANA_DAPP_STORE_OFFICIAL_CITATION } from "app/(utils)/lib/dappStoreStats";
@@ -631,6 +632,8 @@ const MainPage = () => {
           </strong>
         </Link>
       </section>
+
+      <RekeesAd />
 
       {/* ── Region + shortcuts ───────────────────────────── */}
       <div className={style.midGrid}>
