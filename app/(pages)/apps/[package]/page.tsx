@@ -7,6 +7,7 @@ import { SITE_ORIGIN } from "app/(utils)/constant";
 import { fetchAppByPackage, type DApp } from "../fetchApp";
 import { formatBytes, releaseApkSize } from "app/(utils)/lib/formatBytes";
 import AppShareBar from "./AppDetailClient";
+import RekeesAd from "app/(components)/RekeesAd";
 import styles from "./package.module.css";
 
 const BASE_URL = SITE_ORIGIN.replace(/\/$/, "") || "https://www.seekertracker.com";
@@ -450,6 +451,8 @@ export default async function AppPage({ params }: Props) {
           </Link>
         </div>
       </article>
+
+      <RekeesAd />
     </div>
   );
 }
