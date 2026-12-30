@@ -8,14 +8,19 @@ import {
   type UpstreamCategory,
 } from "app/(utils)/lib/dappStore";
 import { getTurso, hasTurso } from "app/(utils)/lib/turso";
-import { releaseApkSize } from "app/(utils)/lib/formatBytes";
+import {
+  DAPP_CATALOG_APP_FIELDS,
+  DAPPSTORE_GRAPHQL_URL,
+  DAPPSTORE_SYSTEM_CONTEXT,
+} from "app/(utils)/lib/dappStoreQuery";
+import { apkSizeSourceFromUnknown, releaseApkSize } from "app/(utils)/lib/formatBytes";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const DAPPSTORE_API = "https://dappstore.solanamobile.com/graphql";
-const SC = `{locale: "en-US", platformSdk: 34, pixelDensity: 480, model: "SEEKER"}`;
+const DAPPSTORE_API = DAPPSTORE_GRAPHQL_URL;
+const SC = DAPPSTORE_SYSTEM_CONTEXT;
 const R2_KEY = "cache/dappstore-explore.json";
 
 // In-memory (per isolate) — only non-empty success
@@ -36,27 +41,6 @@ interface CacheEntry {
 
 const memCache: Map<string, CacheEntry> = new Map();
 
-// List/catalog fields — skip long description (fetched per-app if needed)
-const APP_FIELDS = `
-    androidPackage
-    rating {
-        rating
-        reviewsByRating
-    }
-    lastRelease(systemContext: ${SC}) {
-        displayName
-        subtitle
-        description
-        updatedOn
-        newInVersion
-        privacyPolicyUrl
-        icon { uri }
-        publisherDetails { name website supportEmail }
-        androidDetails { version versionCode minSdk }
-        installFile { uri size }
-        files { uri size purpose }
-    }
-`;
 
 function getExploreQuery(after?: string): string {
   const afterArg = after ? `, after: "${after}"` : "";
@@ -70,7 +54,7 @@ function getExploreQuery(after?: string): string {
                             category { id name }
                             dApps(systemContext: ${SC}, first: ${PAGE_SIZE}${afterArg}) {
                                 edges {
-                                    node { ${APP_FIELDS} }
+                                    node { ${DAPP_CATALOG_APP_FIELDS} }
                                 }
                             }
                         }
@@ -83,14 +67,14 @@ function getExploreQuery(after?: string): string {
 
 function getSearchQuery(searchText: string) {
   const sanitized = searchText.replace(/"/g, '\\"').replace(/\n/g, " ");
-  return `query { search { results(systemContext: ${SC}, searchText: "${sanitized}", first: 25) { __typename ... on DAppsUnit { dApps { edges { node { ${APP_FIELDS} } } } } } } }`;
+  return `query { search { results(systemContext: ${SC}, searchText: "${sanitized}", first: 25) { __typename ... on DAppsUnit { dApps { edges { node { ${DAPP_CATALOG_APP_FIELDS} } } } } } } }`;
 }
 
 function getPackageQuery(androidPackage: string) {
   const pkg = androidPackage.replace(/"/g, '\\"');
   return `query {
     dAppByAndroidPackage(systemContext: ${SC}, androidPackage: "${pkg}") {
-      ${APP_FIELDS}
+      ${DAPP_CATALOG_APP_FIELDS}
     }
   }`;
 }
@@ -383,26 +367,47 @@ async function writeR2Catalog(
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function exploreUnits(body: Record<string, unknown>): unknown[] {
+  const data = isRecord(body.data) ? body.data : null;
+  const explore = data && isRecord(data.explore) ? data.explore : null;
+  const units = explore && isRecord(explore.units) ? explore.units : null;
+  return Array.isArray(units?.edges) ? units.edges : [];
+}
+
+function searchEdges(body: Record<string, unknown>): unknown[] {
+  const data = isRecord(body.data) ? body.data : null;
+  const search = data && isRecord(data.search) ? data.search : null;
+  const results = search && isRecord(search.results) ? search.results : null;
+  const dApps = results && isRecord(results.dApps) ? results.dApps : null;
+  return Array.isArray(dApps?.edges) ? dApps.edges : [];
+}
+
 /** Ensure every dApp node exposes lastRelease.apkSize (bytes) like the Turso shape. */
 function withApkSize<T>(body: T): T {
   const addSize = (node: unknown) => {
-    const rel = (node as { lastRelease?: Record<string, unknown> | null } | null)?.lastRelease;
-    if (rel && typeof rel === "object" && rel.apkSize === undefined) {
-      rel.apkSize = releaseApkSize(rel as Parameters<typeof releaseApkSize>[0]);
+    if (!isRecord(node) || !isRecord(node.lastRelease)) return;
+    const rel = node.lastRelease;
+    if (rel.apkSize === undefined) {
+      rel.apkSize = releaseApkSize(apkSizeSourceFromUnknown(rel));
     }
   };
-  const b = body as {
-    app?: unknown;
-    data?: {
-      explore?: { units?: { edges?: Array<{ node?: { dApps?: { edges?: Array<{ node?: unknown }> } } }> } };
-      search?: { results?: { dApps?: { edges?: Array<{ node?: unknown }> } } };
-    };
-  };
-  if (b?.app) addSize(b.app);
-  for (const u of b?.data?.explore?.units?.edges ?? []) {
-    for (const e of u?.node?.dApps?.edges ?? []) addSize(e?.node);
+  if (!isRecord(body)) return body;
+  if (body.app) addSize(body.app);
+  for (const unit of exploreUnits(body)) {
+    if (!isRecord(unit) || !isRecord(unit.node) || !isRecord(unit.node.dApps)) continue;
+    const edges = unit.node.dApps.edges;
+    if (!Array.isArray(edges)) continue;
+    for (const edge of edges) {
+      if (isRecord(edge)) addSize(edge.node);
+    }
   }
-  for (const e of b?.data?.search?.results?.dApps?.edges ?? []) addSize(e?.node);
+  for (const edge of searchEdges(body)) {
+    if (isRecord(edge)) addSize(edge.node);
+  }
   return body;
 }
 

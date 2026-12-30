@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SITE_ORIGIN } from "app/(utils)/constant";
 import { fetchAppByPackage, type DApp } from "../fetchApp";
-import { formatBytes, releaseApkSize } from "app/(utils)/lib/formatBytes";
+import { formatBytes } from "app/(utils)/lib/formatBytes";
 import AppShareBar from "./AppDetailClient";
 import RekeesAd from "app/(components)/RekeesAd";
 import styles from "./package.module.css";
@@ -399,11 +399,11 @@ export default async function AppPage({ params }: Props) {
                 </span>
               </div>
             )}
-            {formatBytes(releaseApkSize(release)) && (
+            {formatBytes(release.apkSize) && (
               <div className={styles.detail}>
                 <span className={styles.detailLabel}>Download Size</span>
                 <span className={styles.detailValue}>
-                  {formatBytes(releaseApkSize(release))}
+                  {formatBytes(release.apkSize)}
                 </span>
               </div>
             )}

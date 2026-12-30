@@ -5,6 +5,7 @@
  */
 import { createHash, randomBytes } from "crypto";
 import type { Client } from "@libsql/client";
+import { releaseApkSize } from "./formatBytes";
 import { getTurso, hasTurso } from "./turso";
 
 export type DappStatus = "active" | "removed";
@@ -115,34 +116,26 @@ export async function ensureDappSchema(db: Client = getTurso()) {
     "write"
   );
 
-  // Migrate pre-existing tables: add APK size column if absent.
-  {
-    const info0 = await db.execute(`PRAGMA table_info(seeker_dapps)`);
-    const cols0 = new Set(
-      info0.rows.map((r) => String((r as Record<string, unknown>).name))
-    );
-    if (!cols0.has("apk_size")) {
-      await db.execute(`ALTER TABLE seeker_dapps ADD COLUMN apk_size INTEGER`);
-    }
-  }
-
-  // Migrate pre-existing tables: add curated columns if absent.
+  // Migrate pre-existing tables: add columns if absent.
   const info = await db.execute(`PRAGMA table_info(seeker_dapps)`);
   const cols = new Set(
     info.rows.map((r) => String((r as Record<string, unknown>).name))
   );
   const migrations: string[] = [];
   for (const col of [
-    "twitter",
-    "contact_email",
-    "telegram",
-    "blurb",
-    "website_override",
-    "claimed_at",
-    "claimed_email",
+    { name: "apk_size", sqlType: "INTEGER" },
+    { name: "twitter", sqlType: "TEXT" },
+    { name: "contact_email", sqlType: "TEXT" },
+    { name: "telegram", sqlType: "TEXT" },
+    { name: "blurb", sqlType: "TEXT" },
+    { name: "website_override", sqlType: "TEXT" },
+    { name: "claimed_at", sqlType: "TEXT" },
+    { name: "claimed_email", sqlType: "TEXT" },
   ] as const) {
-    if (!cols.has(col)) {
-      migrations.push(`ALTER TABLE seeker_dapps ADD COLUMN ${col} TEXT`);
+    if (!cols.has(col.name)) {
+      migrations.push(
+        `ALTER TABLE seeker_dapps ADD COLUMN ${col.name} ${col.sqlType}`
+      );
     }
   }
   if (migrations.length) {
@@ -180,18 +173,6 @@ export type UpstreamCategory = {
   category: { id: string; name: string };
   dApps: { edges: Array<{ node: UpstreamApp }> };
 };
-
-/** APK download size in bytes: installFile.size, else files[] entry with purpose "install". */
-export function upstreamApkSize(release: UpstreamApp["lastRelease"]): number | null {
-  if (!release) return null;
-  const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
-  if (ok(release.installFile?.size)) return Math.round(release.installFile!.size as number);
-  const list = Array.isArray(release.files) ? release.files : [];
-  const f =
-    list.find((x) => x?.purpose === "install" && ok(x.size)) ??
-    list.find((x) => ok(x?.size));
-  return f && ok(f.size) ? Math.round(f.size) : null;
-}
 
 /** Upsert live catalog; mark anything not seen this run as removed. */
 export async function syncDappsFromCategories(
@@ -270,7 +251,7 @@ export async function syncDappsFromCategories(
           android.version ?? null,
           android.versionCode ?? null,
           android.minSdk ?? null,
-          upstreamApkSize(release),
+          releaseApkSize(release),
           release.updatedOn ?? null,
           release.privacyPolicyUrl ?? null,
           release.newInVersion ?? null,

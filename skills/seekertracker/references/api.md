@@ -27,7 +27,7 @@ Live machine-readable sources (source of truth if this file drifts):
 | GET, POST | `/api/domains` | `page`, `pageSize`, `sortBy` (`newest`\|`oldest`\|`name`\|`name-reverse`\|`length`), `query`, `rank` |
 | GET, POST | `/api/domain` | GET `?domain=name.skr` · POST `{"domain":"name.skr"}` |
 | GET | `/api/lookup` | `wallet` (base58) |
-| GET | `/api/dappstore` | `package`, `q`, `status` (`active`\|`removed`\|`all`), `action=search` |
+| GET | `/api/dappstore` | `package`, `q`, `status` (`active`\|`removed`\|`all`), `action=search`. Each app's `lastRelease.apkSize` is the APK download size in bytes, or `null` when unknown. |
 | GET | `/api/skr/vault` | SKR price, supply, vault balances |
 | GET | `/api/skr/summary` | Summary stats |
 | GET | `/api/skr/stakers` | Stakers |

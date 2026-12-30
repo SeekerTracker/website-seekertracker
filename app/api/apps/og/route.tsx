@@ -1,14 +1,19 @@
 import { ImageResponse } from "next/og";
 import { NextRequest } from "next/server";
 import { SOLANA_DAPP_STORE_OFFICIAL_APP_COUNT, SOLANA_DAPP_STORE_OFFICIAL_CITATION } from "app/(utils)/lib/dappStoreStats";
+import {
+  DAPPSTORE_GRAPHQL_URL,
+  DAPPSTORE_SYSTEM_CONTEXT,
+} from "app/(utils)/lib/dappStoreQuery";
 import { LOGO_OG_DATA_URL } from "app/(utils)/lib/logoOgDataUrl";
 import { ogImageDataUri } from "app/(utils)/lib/ogImageDataUri";
 
 // nodejs: more reliable ImageResponse + outbound GraphQL on CF Workers
 export const runtime = "nodejs";
 
-const DAPPSTORE_API = "https://dappstore.solanamobile.com/graphql";
-const SC = `{locale: "en-US", platformSdk: 34, pixelDensity: 480, model: "SEEKER"}`;
+
+const DAPPSTORE_API = DAPPSTORE_GRAPHQL_URL;
+const SC = DAPPSTORE_SYSTEM_CONTEXT;
 const SITE_URL = "https://seekertracker.com";
 
 // Remote listing images are prefetched to data URIs in ogImageDataUri

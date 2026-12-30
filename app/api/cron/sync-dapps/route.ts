@@ -5,28 +5,21 @@ import {
   type UpstreamCategory,
 } from "app/(utils)/lib/dappStore";
 import { getTurso, hasTurso } from "app/(utils)/lib/turso";
+import {
+  DAPP_CATALOG_APP_FIELDS,
+  DAPPSTORE_GRAPHQL_URL,
+  DAPPSTORE_SYSTEM_CONTEXT,
+} from "app/(utils)/lib/dappStoreQuery";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const DAPPSTORE_API = "https://dappstore.solanamobile.com/graphql";
-const SC = `{locale: "en-US", platformSdk: 34, pixelDensity: 480, model: "SEEKER"}`;
+const DAPPSTORE_API = DAPPSTORE_GRAPHQL_URL;
+const SC = DAPPSTORE_SYSTEM_CONTEXT;
 const PAGE_SIZE = 20;
 const MAX_PAGES = 30;
 const PARALLEL = 5;
 
-const APP_FIELDS = `
-    androidPackage
-    rating { rating reviewsByRating }
-    lastRelease(systemContext: ${SC}) {
-        displayName subtitle description updatedOn newInVersion privacyPolicyUrl
-        icon { uri }
-        publisherDetails { name website supportEmail }
-        androidDetails { version versionCode minSdk }
-        installFile { uri size }
-        files { uri size purpose }
-    }
-`;
 
 function exploreQuery(after?: string) {
   const afterArg = after ? `, after: "${after}"` : "";
@@ -39,7 +32,7 @@ function exploreQuery(after?: string) {
             ... on DAppsByCategoryUnit {
               category { id name }
               dApps(systemContext: ${SC}, first: ${PAGE_SIZE}${afterArg}) {
-                edges { node { ${APP_FIELDS} } }
+                edges { node { ${DAPP_CATALOG_APP_FIELDS} } }
               }
             }
           }
