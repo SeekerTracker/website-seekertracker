@@ -1,10 +1,17 @@
 /**
  * Turso-backed Seeker dApp catalog.
- * Syncs from Solana Mobile GraphQL; marks packages missing from a sync as removed.
+ * Syncs from Solana Mobile GraphQL. Packages missing from a complete sync are
+ * marked removed only after a direct official-store lookup confirms they are gone.
  * Curated owner fields (twitter, blurb, …) survive sync and are editable via claim flow.
  */
 import { createHash, randomBytes } from "crypto";
 import type { Client } from "@libsql/client";
+import {
+  decideUnseenAppAction,
+  lookupStorePackage,
+  mapPool,
+  PARALLEL,
+} from "./dappStoreCatalog";
 import { getTurso, hasTurso } from "./turso";
 
 export type DappStatus = "active" | "removed";
@@ -193,11 +200,25 @@ export function upstreamApkSize(release: UpstreamApp["lastRelease"]): number | n
   return f && ok(f.size) ? Math.round(f.size) : null;
 }
 
-/** Upsert live catalog; mark anything not seen this run as removed. */
+export type SyncDappsResult = {
+  active: number;
+  removed: number;
+  upserted: number;
+  restored: number;
+  complete: boolean;
+};
+
+/**
+ * Upsert live catalog. On a complete sync, confirm unseen packages with a
+ * direct official-store lookup before marking them removed. Partial syncs
+ * restore apps that appeared, and never mark anything removed.
+ */
 export async function syncDappsFromCategories(
   categories: UpstreamCategory[],
-  db: Client = getTurso()
-): Promise<{ active: number; removed: number; upserted: number }> {
+  db: Client = getTurso(),
+  opts: { complete?: boolean } = {}
+): Promise<SyncDappsResult> {
+  const complete = opts.complete === true;
   await ensureDappSchema(db);
   const now = new Date().toISOString();
   const seen = new Set<string>();
@@ -282,31 +303,109 @@ export async function syncDappsFromCategories(
     }
   }
 
-  // Mark not-seen packages as removed
   let removed = 0;
+  let restored = 0;
+
   if (seen.size > 0) {
-    const placeholders = [...seen].map(() => "?").join(",");
-    const res = await db.execute({
-      sql: `UPDATE seeker_dapps
-            SET status = 'removed', removed_at = COALESCE(removed_at, ?)
-            WHERE status = 'active' AND android_package NOT IN (${placeholders})`,
-      args: [now, ...seen],
-    });
-    removed = res.rowsAffected ?? 0;
+    const unseen = await db.execute(`SELECT android_package, status FROM seeker_dapps`);
+    const candidates = (unseen.rows as unknown as Record<string, unknown>[])
+      .map((row) => ({
+        pkg: String(row.android_package),
+        status: String(row.status || "active"),
+      }))
+      .filter((row) => row.pkg && !seen.has(row.pkg));
+
+    // Partial pass: re-check currently removed apps the catalog missed; skip removals.
+    // Complete pass: confirm every unseen package with a direct store lookup.
+    const toCheck = complete
+      ? candidates
+      : candidates.filter((row) => row.status === "removed");
+
+    const lookups = await mapPool(toCheck, PARALLEL, async (row) => ({
+      ...row,
+      lookup: await lookupStorePackage(row.pkg),
+    }));
+
+    for (const row of lookups) {
+      const action = decideUnseenAppAction(complete, row.lookup);
+      if (action === "restore") {
+        await db.execute({
+          sql: `UPDATE seeker_dapps
+                SET status = 'active', removed_at = NULL, last_seen_at = ?
+                WHERE android_package = ?`,
+          args: [now, row.pkg],
+        });
+        restored++;
+      } else if (action === "remove" && row.status === "active") {
+        await db.execute({
+          sql: `UPDATE seeker_dapps
+                SET status = 'removed', removed_at = COALESCE(removed_at, ?)
+                WHERE android_package = ? AND status = 'active'`,
+          args: [now, row.pkg],
+        });
+        removed++;
+      }
+    }
   }
 
-  await db.execute({
-    sql: `INSERT INTO seeker_dapp_meta (key, value) VALUES ('last_sync_at', ?)
-          ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-    args: [now],
-  });
-  await db.execute({
-    sql: `INSERT INTO seeker_dapp_meta (key, value) VALUES ('last_active_count', ?)
-          ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-    args: [String(seen.size)],
-  });
+  if (complete && seen.size > 0) {
+    await db.execute({
+      sql: `INSERT INTO seeker_dapp_meta (key, value) VALUES ('last_sync_at', ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      args: [now],
+    });
+    await db.execute({
+      sql: `INSERT INTO seeker_dapp_meta (key, value) VALUES ('last_active_count', ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      args: [String(seen.size + restored)],
+    });
+  }
 
-  return { active: seen.size, removed, upserted };
+  return { active: seen.size + restored, removed, upserted, restored, complete };
+}
+
+/**
+ * Re-check every package currently marked removed against the official store.
+ * Restores any that a direct lookup still finds. Does not mark new removals.
+ */
+export async function reverifyRemovedDapps(
+  db: Client = getTurso()
+): Promise<{ checked: number; restored: number; stillRemoved: number; errors: number }> {
+  await ensureDappSchema(db);
+  const now = new Date().toISOString();
+  const res = await db.execute(
+    `SELECT android_package FROM seeker_dapps WHERE status = 'removed'`
+  );
+  const packages = res.rows.map((r) =>
+    String((r as Record<string, unknown>).android_package)
+  );
+
+  let restored = 0;
+  let stillRemoved = 0;
+  let errors = 0;
+
+  const lookups = await mapPool(packages, PARALLEL, async (pkg) => ({
+    pkg,
+    lookup: await lookupStorePackage(pkg),
+  }));
+
+  for (const row of lookups) {
+    if (row.lookup === "found") {
+      await db.execute({
+        sql: `UPDATE seeker_dapps
+              SET status = 'active', removed_at = NULL, last_seen_at = ?
+              WHERE android_package = ?`,
+        args: [now, row.pkg],
+      });
+      restored++;
+    } else if (row.lookup === "missing") {
+      stillRemoved++;
+    } else {
+      errors++;
+    }
+  }
+
+  return { checked: packages.length, restored, stillRemoved, errors };
 }
 
 export async function dappCount(

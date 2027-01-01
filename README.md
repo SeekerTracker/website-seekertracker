@@ -43,6 +43,8 @@ No Vercel. Git push does **not** auto-deploy a Vercel project; ship with `npm ru
 | `npm run deploy` | Build OpenNext + deploy Worker |
 | `npm run preview` | Local OpenNext preview |
 | `npm run cf-typegen` | Generate Cloudflare env types |
+| `npm test` | Catalog pagination + removal-rule unit tests |
+| `node --env-file=.env.local scripts/reverify-removed-dapps.mjs` | Restore removed dApps still live in the official store |
 
 ## Agent skill
 
