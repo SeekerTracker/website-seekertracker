@@ -7,15 +7,23 @@ import {
   type DappStatus,
   type UpstreamCategory,
 } from "app/(utils)/lib/dappStore";
+import {
+  DAPP_CATALOG_APP_FIELDS,
+  DAPPSTORE_SC as SC,
+  fetchAllDapps,
+  fetchFromDAppStore,
+  packageQuery,
+  type CategoryBucket,
+  type DAppNode,
+} from "app/(utils)/lib/dappStoreCatalog";
 import { getTurso, hasTurso } from "app/(utils)/lib/turso";
 import { releaseApkSize } from "app/(utils)/lib/formatBytes";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
-const DAPPSTORE_API = "https://dappstore.solanamobile.com/graphql";
-const SC = `{locale: "en-US", platformSdk: 34, pixelDensity: 480, model: "SEEKER"}`;
 const R2_KEY = "cache/dappstore-explore.json";
 
 // In-memory (per isolate) — only non-empty success
@@ -24,10 +32,7 @@ const MEM_TTL_MS = 15 * 60 * 1000;
 const R2_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
 // Re-sync Turso from upstream if last sync older than this
 const TURSO_STALE_MS = 60 * 60 * 1000; // 1 hour
-const FETCH_BUDGET_MS = 22_000;
-const PAGE_SIZE = 20;
-const MAX_PAGES = 30;
-const PARALLEL = 5;
+const FETCH_BUDGET_MS = 45_000;
 
 interface CacheEntry {
   data: unknown;
@@ -36,273 +41,12 @@ interface CacheEntry {
 
 const memCache: Map<string, CacheEntry> = new Map();
 
-// List/catalog fields — skip long description (fetched per-app if needed)
-const APP_FIELDS = `
-    androidPackage
-    rating {
-        rating
-        reviewsByRating
-    }
-    lastRelease(systemContext: ${SC}) {
-        displayName
-        subtitle
-        description
-        updatedOn
-        newInVersion
-        privacyPolicyUrl
-        icon { uri }
-        publisherDetails { name website supportEmail }
-        androidDetails { version versionCode minSdk }
-        installFile { uri size }
-        files { uri size purpose }
-    }
-`;
-
-function getExploreQuery(after?: string): string {
-  const afterArg = after ? `, after: "${after}"` : "";
-  return `query {
-        explore {
-            units(systemContext: ${SC}) {
-                edges {
-                    node {
-                        __typename
-                        ... on DAppsByCategoryUnit {
-                            category { id name }
-                            dApps(systemContext: ${SC}, first: ${PAGE_SIZE}${afterArg}) {
-                                edges {
-                                    node { ${APP_FIELDS} }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }`;
-}
-
 function getSearchQuery(searchText: string) {
   const sanitized = searchText.replace(/"/g, '\\"').replace(/\n/g, " ");
-  return `query { search { results(systemContext: ${SC}, searchText: "${sanitized}", first: 25) { __typename ... on DAppsUnit { dApps { edges { node { ${APP_FIELDS} } } } } } } }`;
+  return `query { search { results(systemContext: ${SC}, searchText: "${sanitized}", first: 25) { __typename ... on DAppsUnit { dApps { edges { node { ${DAPP_CATALOG_APP_FIELDS} } } } } } } }`;
 }
 
-function getPackageQuery(androidPackage: string) {
-  const pkg = androidPackage.replace(/"/g, '\\"');
-  return `query {
-    dAppByAndroidPackage(systemContext: ${SC}, androidPackage: "${pkg}") {
-      ${APP_FIELDS}
-    }
-  }`;
-}
-
-async function fetchFromDAppStore(query: string): Promise<{
-  data?: unknown;
-  errors?: Array<{ message?: string }>;
-}> {
-  const response = await fetch(DAPPSTORE_API, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      "User-Agent":
-        "SeekerTracker/1.0 (+https://seekertracker.com; dApp catalog mirror)",
-      Origin: "https://seekertracker.com",
-      Referer: "https://seekertracker.com/dapps",
-    },
-    body: JSON.stringify({ query }),
-    cache: "no-store",
-  });
-
-  const text = await response.text();
-  if (!response.ok) {
-    throw new Error(`dApp Store HTTP ${response.status}: ${text.slice(0, 200)}`);
-  }
-  try {
-    return JSON.parse(text) as {
-      data?: unknown;
-      errors?: Array<{ message?: string }>;
-    };
-  } catch {
-    throw new Error(`dApp Store non-JSON: ${text.slice(0, 200)}`);
-  }
-}
-
-interface DAppNode {
-  androidPackage: string;
-  [key: string]: unknown;
-}
-
-interface CategoryUnit {
-  category: { id: string; name: string };
-  dApps: { edges: Array<{ node: DAppNode }> };
-}
-
-type ExploreUnitEdge = {
-  node: { __typename: string } & Partial<CategoryUnit>;
-};
-
-function mergePage(
-  categoryMap: Map<
-    string,
-    {
-      category: { id: string; name: string };
-      dApps: { edges: Array<{ node: DAppNode }> };
-    }
-  >,
-  units: ExploreUnitEdge[]
-): { newApps: number; exhausted: string[] } {
-  const newlyExhausted: string[] = [];
-  let newApps = 0;
-
-  for (const edge of units) {
-    const node = edge.node;
-    if (node.__typename !== "DAppsByCategoryUnit") continue;
-    const catId = node.category!.id;
-    const apps = node.dApps!.edges;
-
-    if (!categoryMap.has(catId)) {
-      categoryMap.set(catId, {
-        category: node.category!,
-        dApps: { edges: [] },
-      });
-    }
-
-    const existing = categoryMap.get(catId)!;
-    const existingPackages = new Set(
-      existing.dApps.edges.map((e) => e.node.androidPackage)
-    );
-
-    for (const appEdge of apps) {
-      if (!existingPackages.has(appEdge.node.androidPackage)) {
-        existing.dApps.edges.push(appEdge);
-        existingPackages.add(appEdge.node.androidPackage);
-        newApps++;
-      }
-    }
-
-    if (apps.length < PAGE_SIZE) {
-      newlyExhausted.push(catId);
-    }
-  }
-
-  return { newApps, exhausted: newlyExhausted };
-}
-
-async function fetchAllDapps(deadline: number) {
-  const categoryMap = new Map<
-    string,
-    {
-      category: { id: string; name: string };
-      dApps: { edges: Array<{ node: DAppNode }> };
-    }
-  >();
-  const exhausted = new Set<string>();
-  let lastError: string | null = null;
-  let pagesOk = 0;
-
-  // Page 0 first (discover categories)
-  try {
-    const first = await fetchFromDAppStore(getExploreQuery(undefined));
-    if (first.errors?.length) {
-      lastError = first.errors.map((e) => e.message).join("; ");
-      return { categories: [], pagesOk: 0, lastError };
-    }
-    const units =
-      (
-        first.data as {
-          explore?: { units?: { edges?: ExploreUnitEdge[] } };
-        } | null
-      )?.explore?.units?.edges || [];
-    if (!units.length) {
-      return {
-        categories: [],
-        pagesOk: 0,
-        lastError: "empty explore.units.edges",
-      };
-    }
-    const m = mergePage(categoryMap, units);
-    m.exhausted.forEach((id) => exhausted.add(id));
-    pagesOk = 1;
-  } catch (e) {
-    return {
-      categories: [],
-      pagesOk: 0,
-      lastError: e instanceof Error ? e.message : String(e),
-    };
-  }
-
-  // Remaining pages in parallel batches (API uses offset-style `after`)
-  for (let start = 1; start < MAX_PAGES; start += PARALLEL) {
-    if (Date.now() > deadline) {
-      lastError = lastError || "time budget exceeded";
-      break;
-    }
-
-    const pageIndexes = Array.from(
-      { length: PARALLEL },
-      (_, i) => start + i
-    ).filter((p) => p < MAX_PAGES);
-
-    const results = await Promise.all(
-      pageIndexes.map(async (page) => {
-        try {
-          const payload = await fetchFromDAppStore(
-            getExploreQuery(String(page * PAGE_SIZE))
-          );
-          if (payload.errors?.length) {
-            return {
-              page,
-              error: payload.errors.map((e) => e.message).join("; "),
-              units: [] as ExploreUnitEdge[],
-            };
-          }
-          const units =
-            (
-              payload.data as {
-                explore?: { units?: { edges?: ExploreUnitEdge[] } };
-              } | null
-            )?.explore?.units?.edges || [];
-          return { page, error: null as string | null, units };
-        } catch (e) {
-          return {
-            page,
-            error: e instanceof Error ? e.message : String(e),
-            units: [] as ExploreUnitEdge[],
-          };
-        }
-      })
-    );
-
-    let batchNew = 0;
-    for (const r of results.sort((a, b) => a.page - b.page)) {
-      if (r.error) {
-        lastError = r.error;
-        continue;
-      }
-      if (!r.units.length) continue;
-      pagesOk++;
-      const m = mergePage(categoryMap, r.units);
-      batchNew += m.newApps;
-      m.exhausted.forEach((id) => exhausted.add(id));
-    }
-
-    // No new apps across the batch → catalog complete
-    if (batchNew === 0) break;
-  }
-
-  return {
-    categories: Array.from(categoryMap.values()),
-    pagesOk,
-    lastError,
-  };
-}
-
-function buildExploreResponse(
-  categories: Array<{
-    category: { id: string; name: string };
-    dApps: { edges: Array<{ node: DAppNode }> };
-  }>
-) {
+function buildExploreResponse(categories: CategoryBucket[]) {
   const seen = new Set<string>();
   categories.forEach((cat) =>
     cat.dApps.edges.forEach((e) => seen.add(e.node.androidPackage))
@@ -476,7 +220,7 @@ export async function GET(request: NextRequest) {
       }
 
       try {
-        const data = await fetchFromDAppStore(getPackageQuery(packageName));
+        const data = await fetchFromDAppStore(packageQuery(packageName));
         const app = (
           data.data as { dAppByAndroidPackage?: DAppNode } | null
         )?.dAppByAndroidPackage;
@@ -567,7 +311,7 @@ export async function GET(request: NextRequest) {
     }
 
     const deadline = Date.now() + FETCH_BUDGET_MS;
-    const { categories, pagesOk, lastError } = await fetchAllDapps(deadline);
+    const { categories, pagesOk, lastError, complete } = await fetchAllDapps(deadline);
     const responseData = buildExploreResponse(categories);
 
     if (responseData.totalApps === 0) {
@@ -598,7 +342,9 @@ export async function GET(request: NextRequest) {
     // Persist to Turso so future loads are instant + removed tracking works
     if (hasTurso()) {
       try {
-        await syncDappsFromCategories(categories as UpstreamCategory[], getTurso());
+        await syncDappsFromCategories(categories as UpstreamCategory[], getTurso(), {
+          complete,
+        });
       } catch (e) {
         console.error("syncDappsFromCategories failed", e);
       }
@@ -620,12 +366,13 @@ export async function GET(request: NextRequest) {
     }
 
     memCache.set(memKey, { data: responseData, timestamp: Date.now() });
-    const r2Ok = await writeR2Catalog(responseData);
+    const r2Ok = complete ? await writeR2Catalog(responseData) : false;
 
     return jsonOk({
       ...responseData,
       cached: false,
       pagesOk,
+      complete,
       r2: r2Ok,
       source: "upstream",
       statusFilter: status,
@@ -676,18 +423,22 @@ function refreshCatalogInBackground() {
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = (async () => {
     try {
-      const { categories, lastError } = await fetchAllDapps(
+      const { categories, lastError, complete } = await fetchAllDapps(
         Date.now() + FETCH_BUDGET_MS
       );
       const body = buildExploreResponse(categories);
       if (body.totalApps > 0) {
         memCache.set("explore:active", { data: body, timestamp: Date.now() });
-        await writeR2Catalog(body);
+        if (complete) await writeR2Catalog(body);
         if (hasTurso()) {
           await syncDappsFromCategories(
             categories as UpstreamCategory[],
-            getTurso()
+            getTurso(),
+            { complete }
           );
+        }
+        if (!complete) {
+          console.error("background refresh incomplete", lastError);
         }
       } else {
         console.error("background refresh empty", lastError);
