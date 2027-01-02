@@ -29,7 +29,8 @@ export default function WalletButton({ compact = false }: { compact?: boolean })
         return (
             <button className={`${styles.button} ${styles.connecting} ${compact ? styles.compact : ""}`} disabled>
                 <span className={styles.spinner} />
-                <span>Connecting...</span>
+                <span className={styles.labelFull} data-wallet-label="full">Connecting...</span>
+                <span className={styles.labelShort} data-wallet-label="short" aria-hidden="true">...</span>
             </button>
         );
     }
@@ -49,11 +50,14 @@ export default function WalletButton({ compact = false }: { compact?: boolean })
                             className={styles.walletIcon}
                         />
                     )}
-                    <span>
-                        {connected && formatted
-                            ? formatted
-                            : "Connect Wallet"}
-                    </span>
+                    {connected && formatted ? (
+                        <span className={styles.labelFull} data-wallet-label="full">{formatted}</span>
+                    ) : (
+                        <>
+                            <span className={styles.labelFull} data-wallet-label="full">Connect Wallet</span>
+                            <span className={styles.labelShort} data-wallet-label="short" aria-hidden="true">Connect</span>
+                        </>
+                    )}
                     {connected && (
                         <span className={`${styles.chevron} ${isDropdownOpen ? styles.open : ""}`}>
                             ▼

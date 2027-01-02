@@ -49,6 +49,19 @@
     border-radius: 0.55em;
 }
 
+.labelShort {
+    display: none;
+}
+
+.button:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(0, 255, 217, 0.35);
+}
+
+.button:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
 .walletIcon {
     width: 1.5em;
     height: 1.5em;
