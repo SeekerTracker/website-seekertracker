@@ -5,6 +5,7 @@ import "./globals.css";
 import DataProviderClient from "./(utils)/context/dataProvider";
 import { WalletProviderWrapper } from "./(utils)/context/walletProvider";
 import Navbar from "./(components)/navbar";
+import SeekerAppBanner from "./(components)/SeekerAppBanner";
 import Footer from "./(components)/footer";
 import ToastMessage from "./(components)/toastMessage";
 import { SEO_HOME_DESCRIPTION } from "app/(utils)/lib/dappStoreStats";
@@ -195,6 +196,7 @@ export default function RootLayout({
               <ToastMessage />
               {children}
               <Footer />
+              <SeekerAppBanner />
             </DataProviderClient>
           </WalletProviderWrapper>
         </div>

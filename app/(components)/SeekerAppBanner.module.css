@@ -1,0 +1,128 @@
+.banner {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  z-index: 90;
+  max-width: 560px;
+  margin: 0 auto;
+  border: 1px solid var(--brand-border, rgba(0, 255, 217, 0.28));
+  border-radius: 14px;
+  background: var(--brand-bg-elevated, #0a2a2a);
+  color: var(--brand-fg, #ededed);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-jetbrains-mono), Arial, Helvetica, sans-serif;
+  text-align: left;
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px 9px 2px;
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 44px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--brand-muted, #7aa8a8);
+  cursor: pointer;
+}
+
+.icon {
+  display: block;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.title {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.subtitle {
+  color: var(--brand-muted, #7aa8a8);
+  font-size: 10px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 56px;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 9px;
+  background: var(--brand-primary, #00ffd9);
+  color: #001a1a;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.open:hover {
+  background: var(--brand-primary-soft, #66ffe8);
+}
+
+.close:focus-visible,
+.open:focus-visible {
+  outline: 2px solid var(--brand-primary-soft, #66ffe8);
+  outline-offset: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 340px) {
+  .inner {
+    gap: 7px;
+    padding-right: 8px;
+  }
+  .close {
+    flex-basis: 24px;
+    width: 24px;
+  }
+  .icon {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+  }
+  .open {
+    min-width: 48px;
+    padding: 0 9px;
+  }
+}
+
+@media print {
+  .banner {
+    display: none;
+  }
+}
