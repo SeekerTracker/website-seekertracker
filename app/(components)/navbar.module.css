@@ -483,3 +483,147 @@
     transition: none;
   }
 }
+
+/* —— Mobile header polish: single-line Connect button, no crowding —— */
+@media (max-width: 860px) {
+  .bar {
+    border-bottom: none;
+  }
+
+  /* Solana gradient hairline (#9945FF → #14F195) as a quiet brand accent */
+  .bar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #9945ff 0%, #14f195 100%);
+    opacity: 0.7;
+    pointer-events: none;
+  }
+
+  .mobileRow {
+    gap: 0.6rem;
+    padding: 0.5rem 0.75rem 0.5rem 1rem;
+    min-height: 56px;
+  }
+
+  .mobileRow .brand {
+    flex-shrink: 0;
+    gap: 0.45rem;
+  }
+
+  .mobileRight {
+    gap: 0.45rem;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  .mobileRight .navWallet button {
+    min-height: 40px;
+    height: 40px;
+    padding: 0 0.85rem;
+    font-size: 0.8rem;
+    border-radius: 10px;
+    white-space: nowrap;
+    gap: 0.35em;
+  }
+
+  .mobileRight .navWallet button:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .mobileRight .navWallet [data-wallet-label="full"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .mobileRight .navWallet [data-wallet-label="short"] {
+    display: inline;
+  }
+
+  .mobileRight .navWallet [class*="connected"] {
+    max-width: 9.5rem;
+  }
+
+  .mobileRight .navWallet [class*="connected"] [data-wallet-label="full"] {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 6.5rem;
+  }
+
+  .mobileVol {
+    min-height: 40px;
+    padding: 0 0.1rem;
+  }
+
+  .hamburger {
+    width: 44px;
+    height: 44px;
+    padding: 12px 11px;
+  }
+
+  .hamburgerOpen span:nth-child(1) {
+    transform: translateY(6.5px) rotate(45deg);
+  }
+  .hamburgerOpen span:nth-child(3) {
+    transform: translateY(-6.5px) rotate(-45deg);
+  }
+
+  .drawerNav .link {
+    min-height: 44px;
+  }
+
+  .drawerNav .navWallet {
+    grid-column: 1 / -1;
+  }
+
+  .drawerNav .navWallet > div,
+  .drawerNav .navWallet button {
+    width: 100%;
+  }
+
+  .drawerNav .navWallet button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 374px) {
+  .mobileRow .brand {
+    font-size: 0.82rem;
+  }
+
+  .mobileRight {
+    gap: 0.35rem;
+  }
+}
+
+/* Under 390px the 24h volume moves out of the bar (it stays in the menu) so the
+   brand, Connect button and menu button keep their spacing. */
+@media (max-width: 389px) {
+  .mobileRow .mobileVol {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  /* Wallet button now spans the full menu width, so give the open menu room */
+  .drawerOpen {
+    max-height: calc(100dvh - 60px);
+    overflow-y: auto;
+  }
+}

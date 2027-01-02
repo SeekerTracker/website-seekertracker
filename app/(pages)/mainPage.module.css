@@ -1091,3 +1091,45 @@ a.metric:focus-visible {
     transition: none;
   }
 }
+
+/* ── Mobile polish ────────────────────────────────────────── */
+@media screen and (max-width: 760px) {
+  /* flex-basis 18rem was applied to height once the hero stacks, leaving a tall empty band */
+  .brandBlock {
+    flex: 0 0 auto;
+  }
+
+  .heroTop {
+    gap: 1rem;
+  }
+
+  .heroActions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .heroCtaPrimary,
+  .heroCtaSecondary,
+  .heroCtaGhost {
+    min-height: 44px;
+    width: 100%;
+    padding: 0.55rem 0.6rem;
+    white-space: nowrap;
+  }
+
+  .heroCtaGhost {
+    color: #b8f5ea;
+    border-color: rgba(0, 255, 217, 0.24);
+  }
+
+  .modeTab,
+  .modeActive {
+    min-height: 40px;
+  }
+
+  .chip {
+    min-height: 44px;
+    padding: 0.5rem 0.85rem;
+  }
+}

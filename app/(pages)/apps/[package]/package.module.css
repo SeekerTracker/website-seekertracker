@@ -468,3 +468,10 @@
         height: 96px;
     }
 }
+
+@media (max-width: 560px) {
+    .ownerLink {
+        min-height: 44px;
+        padding: 0.5em 1em;
+    }
+}
