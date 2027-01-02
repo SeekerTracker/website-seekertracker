@@ -157,3 +157,18 @@
     transform: none;
   }
 }
+
+@media screen and (max-width: 359px) {
+  .seekerCard {
+    padding: 1rem 0.85rem;
+  }
+  .eachInfo {
+    gap: 0.5rem;
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+  .eachInfo > span:first-child {
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+}

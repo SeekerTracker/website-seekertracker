@@ -1133,3 +1133,71 @@ a.metric:focus-visible {
     padding: 0.5rem 0.85rem;
   }
 }
+
+/* ── Mobile polish, second pass ───────────────────────────── */
+@media screen and (max-width: 760px) {
+  .modeTab,
+  .modeActive {
+    position: relative;
+    min-height: 34px;
+    padding-top: 0.35rem;
+    padding-bottom: 0.35rem;
+  }
+
+  .chipGrid {
+    row-gap: 10px;
+  }
+
+  .chip {
+    position: relative;
+    min-height: 34px;
+    padding: 0.4rem 0.7rem;
+  }
+
+  .filterTabs {
+    row-gap: 10px;
+  }
+
+  .filterTab {
+    position: relative;
+  }
+
+  .modeTab::after,
+  .chip::after,
+  .filterTab::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+
+  .searchField input::placeholder {
+    color: #8eb5b5;
+  }
+
+  /* Keep SeekerID cards within their container on narrow screens */
+  .seekerCardOuter {
+    grid-template-columns: repeat(auto-fill, minmax(min(20em, 100%), 1fr));
+    min-width: 0;
+  }
+
+  .seekerCardOuter > * {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .results {
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
+
+@media screen and (max-width: 359px) {
+  .main {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}

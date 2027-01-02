@@ -11,6 +11,7 @@ import PixelSnake from "app/(components)/PixelSnake";
 import RekeesAd from "app/(components)/RekeesAd";
 import { analytics } from "app/(utils)/lib/analytics";
 import { fetchDomains } from "app/(utils)/lib/fetchDomains";
+import { useMobileSearch } from "app/(utils)/lib/useMobileSearch";
 import { SOLANA_DAPP_STORE_OFFICIAL_APP_COUNT_FORMATTED, SOLANA_DAPP_STORE_OFFICIAL_CITATION } from "app/(utils)/lib/dappStoreStats";
 import { IoArrowForward, IoSearchOutline } from "react-icons/io5";
 
@@ -217,6 +218,7 @@ const MainPage = () => {
   });
 
   const [searchMode, setSearchMode] = useState<"name" | "rank">("name");
+  const mobileSearch = useMobileSearch();
   const [searchText, setSearchText] = useState<string>("");
   const [filterRank, setFilterRank] = useState<number | undefined>();
   const [sortBy, setSortBy] = useState<
@@ -551,7 +553,7 @@ const MainPage = () => {
             {searchMode === "name" ? (
               <input
                 type="search"
-                placeholder="Search .skr SeekerIDs — e.g. tracker"
+                placeholder={mobileSearch ? "Search .skr" : "Search .skr SeekerIDs — e.g. tracker"}
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 onKeyDown={(e) => {
@@ -569,7 +571,7 @@ const MainPage = () => {
                 type="number"
                 inputMode="numeric"
                 min={1}
-                placeholder="Find by rank — e.g. 1 = oldest"
+                placeholder={mobileSearch ? "Find by rank" : "Find by rank — e.g. 1 = oldest"}
                 value={filterRank || ""}
                 onChange={(e) =>
                   setFilterRank(
