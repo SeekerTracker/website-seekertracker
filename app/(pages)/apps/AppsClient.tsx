@@ -12,6 +12,7 @@ import {
     SOLANA_DAPP_STORE_OFFICIAL_CITATION,
 } from 'app/(utils)/lib/dappStoreStats'
 import { formatBytes, releaseApkSize } from 'app/(utils)/lib/formatBytes'
+import { useMobileSearch } from 'app/(utils)/lib/useMobileSearch'
 
 interface DApp {
     androidPackage: string
@@ -313,6 +314,7 @@ const AppsContent = () => {
     const [error, setError] = useState<string | null>(null)
     const [selectedCategory, setSelectedCategory] = useState<string | null>(searchParams.get('category'))
     const [searchQuery, setSearchQuery] = useState(searchParams.get('q') ?? '')
+    const mobileSearch = useMobileSearch()
     const [favorites, setFavorites] = useState<Set<string>>(new Set())
     const [showFavoritesOnly, setShowFavoritesOnly] = useState(searchParams.get('view') === 'favorites')
     const [sortBy, setSortBy] = useState<SortOption>(parseSort(searchParams.get('sort')))
@@ -885,7 +887,7 @@ const AppsContent = () => {
                         <input
                             id="dapp-search"
                             type="search"
-                            placeholder="Search by name, publisher, or package"
+                            placeholder={mobileSearch ? "Search apps" : "Search by name, publisher, or package"}
                             value={searchQuery}
                             onChange={(e) => onSearchChange(e.target.value)}
                             className={styles.searchInput}
